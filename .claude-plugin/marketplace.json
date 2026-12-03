@@ -1,0 +1,31 @@
+{
+  "name": "aven-skills",
+  "owner": {
+    "name": "Aven Labs"
+  },
+  "metadata": {
+    "description": "Shared Claude skills for the Aven team."
+  },
+  "plugins": [
+    {
+      "name": "aven-delivery",
+      "source": "./plugins/delivery",
+      "description": "Stage, check, and record customer deliveries and sample sets."
+    },
+    {
+      "name": "aven-datasets",
+      "source": "./plugins/datasets",
+      "description": "Dataset QA, census, and evaluation workflows."
+    },
+    {
+      "name": "aven-customers",
+      "source": "./plugins/customers",
+      "description": "Workflows specific to one customer."
+    },
+    {
+      "name": "aven-other",
+      "source": "./plugins/other",
+      "description": "Skills that fit no other group."
+    }
+  ]
+}

@@ -1,2 +1,42 @@
 # aven-skills
-Aven claude skills
+
+Shared Claude skills for the Aven team. Each skill packages one repeatable
+workflow: staging a delivery, checking a dataset, answering a customer
+request. Read [AGENTS.md](AGENTS.md) for the rules.
+
+## Install
+
+Add this repo as a plugin marketplace, then install the groups you need:
+
+    /plugin marketplace add avenlabsdata/aven-skills
+    /plugin install aven-delivery@aven-skills
+
+To work on a skill locally, point Claude Code at your clone instead:
+
+    /plugin marketplace add /path/to/aven-skills
+
+## Add a skill
+
+1. Pick the group: `delivery`, `datasets`, `customers`, or `other`.
+2. Copy the template into the group:
+
+       cp -r _template plugins/<group>/skills/<skill-name>
+
+3. Edit `SKILL.md`. Put helper scripts in the same folder.
+4. Run `make lint`.
+5. Add a row to the index below. Open a PR.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `.claude-plugin/marketplace.json` | Lists the plugins. One plugin per group. |
+| `plugins/<group>/` | One plugin. Its skills are in `skills/<skill-name>/SKILL.md`. |
+| `_template/` | Starting point for a new skill. |
+| `scripts/lint_skills.py` | Structure checks. CI runs it on every PR. |
+
+## Skill index
+
+| Skill | Group | What it does |
+|---|---|---|
+| _none yet_ | | |
