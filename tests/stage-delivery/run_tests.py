@@ -31,6 +31,7 @@ CONFIG_DIR = Path(tempfile.mkdtemp())
     "internal_ref_patterns": ["s3://example-(?!deliveries\\b)[a-z0-9-]+"]}))
 # no Atlas, no cache or private config from this machine
 OFFLINE = dict(os.environ, DELIVERY_DB_DSN_FILE="/nonexistent", HOME=tempfile.mkdtemp(), STAGE_DELIVERY_CONFIG_DIR=str(CONFIG_DIR))
+os.environ.update(OFFLINE)  # every script call, make_manifest.py included, sees only the throwaway config
 
 
 def check(name, target, dest, kind, *more, sources="default"):
