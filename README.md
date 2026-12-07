@@ -34,9 +34,10 @@ To work on a skill locally, point Claude Code at your clone instead:
 | `plugins/<group>/` | One plugin. Its skills are in `skills/<skill-name>/SKILL.md`. |
 | `_template/` | Starting point for a new skill. |
 | `scripts/lint_skills.py` | Structure checks. CI runs it on every PR. |
+| `tests/<skill-name>/` | Tests for a skill, outside the installed folder. `make test` runs them. |
 
 ## Skill index
 
 | Skill | Group | What it does |
 |---|---|---|
-| _none yet_ | | |
+| [stage-delivery](plugins/delivery/skills/stage-delivery/) | delivery | Stage, check and record a customer delivery or sample set. Needs a private config folder. |

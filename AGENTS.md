@@ -35,6 +35,10 @@ others are enforced in review.
    to. Read-only skills say so.
 7. Helper scripts live inside the skill folder. A skill never imports
    from another skill.
+8. Org-specific values (bucket names, credential paths, hosts, partner
+   and customer lists) live in a private config folder outside this repo.
+   Ship a `config.example.json` with placeholder values. This repo is
+   public.
 
 ## Conventions
 
@@ -55,6 +59,10 @@ others are enforced in review.
 ## Dev loop
 
     make lint        # structure checks, same as CI
+    make test        # every tests/<skill>/run_tests.py
+
+Tests for a skill live in `tests/<skill-name>/run_tests.py`. They use
+invented names and a throwaway config. They never read the private config.
 
 Test a skill by hand before the PR. Install the marketplace from your
 local clone, start a new Claude session, and give it a prompt that must

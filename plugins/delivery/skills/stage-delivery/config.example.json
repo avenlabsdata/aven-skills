@@ -1,0 +1,14 @@
+{
+  "delivery_bucket": "example-customer-deliveries",
+  "state_prefix": "_delivery_receipts",
+  "manifest_uri": "s3://example-internal-bucket/delivery_manifests",
+  "read_dsn_file": "~/.config/example/catalog_reader.dsn",
+  "writer_dsn_file": "~/.config/example/tracker_writer.dsn",
+  "tracker_schemas": ["video"],
+  "locations_table": "internal_locations",
+  "internal_email_domains": ["example.com"],
+  "internal_ref_patterns": [
+    "s3://example-(?!customer-deliveries\\b)[a-z0-9-]+",
+    "internal\\.example\\.com"
+  ]
+}

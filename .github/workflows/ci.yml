@@ -14,3 +14,15 @@ jobs:
         with:
           python-version: "3.12"
       - run: python scripts/lint_skills.py
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      # pyarrow: the spec cases of the stage-delivery tests read parquet
+      - run: pip install pyarrow==18.1.0
+      - run: make test

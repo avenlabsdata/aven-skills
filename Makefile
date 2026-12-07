@@ -3,4 +3,7 @@
 lint:
 	python3 scripts/lint_skills.py
 
-.PHONY: lint
+test:
+	for t in tests/*/run_tests.py; do python3 $$t || exit 1; done
+
+.PHONY: lint test
