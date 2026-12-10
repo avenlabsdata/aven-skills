@@ -1,6 +1,6 @@
 ---
 name: dataset-spec-sheet
-description: Create an Aven Labs branded Google Doc that describes one or more datasets for a customer, in a standard layout. Use when someone asks for a dataset spec sheet, dataset description, dataset proposal, dataset one-pager or "specs for a customer" as a Google Doc, or asks to put dataset descriptions into the Aven template. Do not use for delivery READMEs, internal audits, or contracts.
+description: Create an Aven Labs branded Google Doc that describes one or more datasets for a customer, in a standard layout. Use when someone asks for a dataset spec sheet, dataset description, dataset proposal, dataset one-pager or "specs for a customer" as a Google Doc, or asks to put dataset descriptions into the Aven template. Also use to review or double-check a spec sheet before it goes to a customer: math in tables, contradictions, partner names. Do not use for delivery READMEs, internal audits, or contracts.
 ---
 
 # Dataset spec sheet
@@ -18,6 +18,8 @@ or from a source the user names, each time.
 - The user wants a customer-facing document that describes datasets.
 - The user has dataset facts in notes, a doc, or a table and wants them
   in the standard layout.
+
+To review a spec sheet that exists, go to "Review" below.
 
 Do not use it for these:
 
@@ -73,13 +75,17 @@ Do not use it for these:
      has no logo until the logo file is on the `main` branch.
    - With no shell: write the same HTML by hand. Copy the `<style>` block
      and the element pattern from the example in `content-format.md`.
-5. **Show the user the content before you create the doc.** List the
-   datasets, the open fields, and each number with its source. Create the
+5. **Review the content.** Do the two parts of
+   [references/review.md](references/review.md) on the content file.
+   Correct what is wrong. Ask the user when two values disagree.
+6. **Show the user the content before you create the doc.** List the
+   datasets, the review findings, the open fields, and each number with
+   its source. Create the
    doc only after the user agrees. The doc goes to a customer.
-6. **Create the doc.** Call the Drive `create_file` tool with
+7. **Create the doc.** Call the Drive `create_file` tool with
    `contentMimeType: "text/html"` and the HTML as `textContent`. Title:
    `[<Customer>] Aven Labs Dataset Spec Sheet - <Month Year>`.
-7. **Add the page header.** The HTML cannot make a page header. Use the
+8. **Add the page header.** The HTML cannot make a page header. Use the
    Docs `update_doc` tool on the new doc, in two calls:
    - Call 1: `[{"createHeader": {"type": "DEFAULT"}}]`. The reply gives
      a `headerId`.
@@ -100,16 +106,33 @@ Do not use it for these:
 
      Take `HEADING_FONT` and `MUTED_COLOR` from `brand.json`. Write the
      color as red, green and blue values from 0 to 1.
-8. **Check the doc.** Read it back. Check that every dataset, table and
+9. **Check the doc.** Read it back. Check that every dataset, table and
    number in the content file is in the doc, that the logo shows, and
    that the header is on each page.
-9. **Give the user the link.** List the fields marked "To be confirmed".
+10. **Give the user the link.** List the fields marked "To be confirmed".
    Do not share the doc with anyone. The user shares it.
+
+## Review
+
+Use this section when the user asks to review, check or double-check a
+spec sheet. The doc can come from this skill or from a person.
+
+1. Read the doc with the Drive `read_file_content` tool. Save the text
+   to a file.
+2. Do the two parts of [references/review.md](references/review.md).
+3. Report the findings in the order that `review.md` gives. Do not edit
+   the doc. Edit it only when the user says which findings to correct.
+
+The review is read-only.
 
 ## Files
 
 - `scripts/build_doc.py`: builds the HTML from the content file and the
   brand file. It validates the content first. Standard library only.
+- `scripts/review_doc.py`: checks table math, repeated labels, partner
+  names and internal references, in a content file or in the text of a doc.
+- `references/review.md`: the review procedure and the checklist for
+  contradictions.
 - `brand.json`: company name, logo URL, font and colors. Change the look
   here, not in the script.
 - `assets/aven-logo.png`: the logo. `brand.json` points to its public URL

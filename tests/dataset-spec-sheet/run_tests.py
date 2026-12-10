@@ -87,5 +87,80 @@ plain.write_text(json.dumps(dict(brand, logo_url="")))
 code, log, page = build(EXAMPLE, "--brand", str(plain))
 expect("no logo url builds without logo", code == 0 and "<img" not in page and "no logo" in log, log)
 
+# --- review script ---
+REVIEW = [sys.executable, str(SKILL / "scripts/review_doc.py")]
+
+
+def review(content=None, markdown=None, *more):
+    """Run the review on a content dict or on Markdown text. Return (exit code, output)."""
+    if markdown is None:
+        src = TMP / "review.json"
+        src.write_text(json.dumps(content))
+        cmd = REVIEW + [str(src), *more]
+    else:
+        src = TMP / "review.md"
+        src.write_text(markdown)
+        cmd = REVIEW + ["--markdown", str(src), *more]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    return r.returncode, r.stdout + r.stderr
+
+
+def with_table(columns, rows, title="Available Hours"):
+    return edited(lambda c: c["datasets"][0]["blocks"].__setitem__(0, {"type": "table", "title": title, "columns": columns, "rows": rows}))
+
+
+code, log = review(EXAMPLE, None, "--forbid", str(names))
+expect("review: example is clean", code == 0 and "0 error(s), 0 to review" in log, log)
+code, log = review(EXAMPLE)
+expect("review: says when names were not checked", "partner names were not checked" in log, log)
+
+code, log = review(with_table(["Sport", "Court-hours", "Camera-hours"],
+                              [["Padel", "12,578", "About 24,800"], ["Pickleball", "10,751", "About 21,000"], ["Total", "23,329", "About 45,800"]]))
+expect("review: correct totals pass, rounded values included", code == 0 and "ERROR" not in log, log)
+code, log = review(with_table(["Sport", "Court-hours"], [["Padel", "12,578"], ["Pickleball", "10,751"], ["Total", "24,329"]]))
+expect("review: wrong total row", code == 1 and "rows add to 23,329, the total row says 24,329" in log, log)
+code, log = review(with_table(["Tier", "Movies (titles / hours)", "Shows (titles / hours)", "Total (titles / hours)"],
+                              [["Tier 1", "713 / 1,247", "82 / 4,563", "795 / 5,810"], ["Tier 2", "919 / 1,687", "196 / 9,404", "1,143 / 11,114"]]))
+expect("review: wrong total column, two numbers in a cell", "row 'Tier 2' (number 1 in each cell)" in log and "add to 1,115" in log and "Tier 1" not in log, log)
+code, log = review(with_table(["Language", "Works", "Film hours", "Series hours", "Total"],
+                              [["A", "96", "44", "6,620", "6,664"], ["B", "66", "311", "4,892", "5,203"], ["C", "2,057", "2,502", "631", "3,250"]]))
+expect("review: total column ignores the count column", "row 'C': 'Film hours' + 'Series hours' add to 3,133" in log and "row 'A'" not in log, log)
+code, log = review(with_table(["Task", "Share of hours"], [["Bedroom", "54%"], ["Kitchen", "21%"], ["Desk", "13%"]]))
+expect("review: shares do not add to 100%", code == 1 and "adds to 88%" in log, log)
+
+good_price = edited(lambda c: c["summary"]["rows"].__setitem__(0, ["1. Multicam studio video", "About 1,550 camera-hours and 247 program hours", "Camera-minute", "$1.75 / camera-min · about $188,685", "1 week"]))
+code, log = review(good_price)
+expect("review: price per minute times hours passes", code == 0 and "ERROR" not in log, log)
+bad_price = edited(lambda c: c["summary"]["rows"].__setitem__(0, ["1. Multicam studio video", "About 1,100 camera-hours", "Camera-hour", "$95 / camera-hour · about $140,500", "1 week"]))
+code, log = review(bad_price)
+expect("review: price times volume is wrong", code == 1 and "gives $104,500" in log and "$140,500" in log, log)
+
+code, log = review(edited(lambda c: c["summary"]["rows"].reverse()))
+expect("review: summary order differs from datasets", code == 1 and "do not match the dataset headings" in log, log)
+code, log = review(edited(lambda c: c["datasets"][0]["blocks"][2].update(title="Available Hours")))
+expect("review: repeated heading", "heading 'Available Hours' is used two times" in log, log)
+leaky = edited(lambda c: c["datasets"][0].update(description="Programs from Northwind Media, stored at s3://internal-raw/northwind/. See the audit."))
+code, log = review(leaky, None, "--forbid", str(names))
+expect("review: partner name, bucket path and review word", code == 1 and "partner name 'Northwind Media'" in log and "bucket path: s3://internal-raw/northwind/" in log
+       and "internal review word" in log, log)
+
+# the Markdown that Drive returns: escapes, bold marks, an empty first row, a numbered heading
+DRIVE_MD = """# Spec Sheet
+
+1.  ## Sports
+
+### Available Hours
+
+|  |  |  |
+| :-: | :-: | :-: |
+| \\*\\*Sport\\*\\* | \\*\\*Court-hours\\*\\* | \\*\\*Camera-hours\\*\\* |
+| Padel | 12,578 | \\\\\\~24,800 |
+| Pickleball | 10,751 | \\\\\\~21,000 |
+| \\*\\*Total\\*\\* | \\*\\*23,329\\*\\* | \\*\\*\\\\\\~58,300\\*\\* |
+"""
+code, log = review(None, DRIVE_MD)
+expect("review: reads the Markdown of a Google Doc", code == 1 and "Available Hours: column 'Camera-hours': rows add to 45,800, the total row says 58,300" in log
+       and "Court-hours" not in log, log)
+
 print(f"\n{len(fails)} failure(s)")
 sys.exit(1 if fails else 0)

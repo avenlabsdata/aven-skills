@@ -1,0 +1,102 @@
+# Review
+
+Review a spec sheet before the user sends it to a customer. The review
+has two parts. Do the two parts each time.
+
+## Part 1: the script
+
+For a content file:
+
+    python3 $SK/scripts/review_doc.py content.json --forbid partners.txt
+
+For a Google Doc that exists: read it with the Drive `read_file_content`
+tool, save the text to a file, then:
+
+    python3 $SK/scripts/review_doc.py --markdown doc.md --forbid partners.txt
+
+The script checks these:
+
+- A Total row against the sum of the rows above it.
+- A Total column against the sum of the columns that make it.
+- Shares in a column that must add to 100%.
+- Unit price times volume against the total price in the same row.
+- Summary rows against the dataset headings.
+- A row label or a heading that is used two times.
+- Partner names from the `--forbid` file.
+- Bucket paths, email addresses, internal links, local paths, and words
+  from internal reviews.
+- The number of open values ("To be confirmed").
+
+`ERROR` is wrong math or a partner name. Correct it. `REVIEW` needs a
+decision: find the cause, then correct it or tell the user why it is
+correct. Do not hide a `REVIEW` line from the user.
+
+Without the `--forbid` file, the script does not check partner names.
+Tell the user that this check did not run.
+
+## Part 2: the read
+
+The script does not read the sentences. Read the full document and make
+this list of every number and spec, with the place where it is. Then
+check each item below.
+
+**The same fact in two places**
+
+- Volume: the summary table, the dataset description, and the Available
+  Hours table give the same number and the same unit.
+- Cameras, resolution, frame rate, codec: the description and the
+  Technical Specs agree.
+- Delivery time: the summary table and the Availability and Delivery
+  Timing block agree.
+- Counts in the text ("four devices", "two broadcasters") agree with the
+  rows and columns of the tables.
+- Units: hours, camera-hours and unique hours are not mixed. A price per
+  camera-minute goes with a volume in camera time.
+
+**A statement that cannot be true with another statement**
+
+- "All files are 1080p" and a row that lists 4K files.
+- "No audio" and an audio language.
+- "Available immediately" and "To be confirmed" for the same data.
+- A range where the low value is larger than the high value.
+
+**Source of each number**
+
+- Each number has a source that the user gave. Mark each number that
+  has none.
+- The text says which numbers are measured and which are reported.
+- A number from a small sample is not written as a fact about the full
+  dataset.
+
+**What a customer must not see**
+
+- A partner name, or a detail that identifies the partner: a league
+  name, a show title, a company product name, a city with one such source.
+- Internal words: audit results, blockers, questions to a partner, cost
+  to us, margin, other customers.
+- A link that a customer cannot open.
+
+**Layout**
+
+- Each dataset has the standard blocks from `fields.md`, with the
+  standard titles.
+- Each Technical Specs block has a Samples row.
+- No heading is used two times for different content.
+
+## A second reader
+
+When a subagent is available, give Part 2 to a subagent. Give it the
+document text and this file. Do not give it your own findings. A fresh
+reader finds what the writer reads past.
+
+## Report
+
+Give the user one list, most serious first:
+
+1. Wrong math and contradictions, each with the two places that disagree.
+2. Names and internal details to remove.
+3. Numbers with no source.
+4. Open values.
+
+Say which checks did not run. Do not change a number yourself. Ask the
+user which value is correct.

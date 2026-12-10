@@ -41,6 +41,15 @@ doc lost its heading font for this reason.
 Edit `references/fields.md`. Add a section for a new data type there.
 Do not put dataset numbers in this repository.
 
+## Review
+
+`scripts/review_doc.py` finds what a script can find: totals, shares,
+price times volume, repeated labels, partner names, internal references.
+`references/review.md` is the checklist for what a reader must find:
+contradictions between sections, numbers with no source, details that
+identify a partner. Add a check to the script when a review misses an
+error that a script can find.
+
 ## Tests
 
     python3 tests/dataset-spec-sheet/run_tests.py
