@@ -146,15 +146,17 @@ class Renderer:
         tag = f'<p class="{cls}">' if cls else "<p>"
         return "".join(f"{tag}{inline(t)}</p>" for t in ([value] if isinstance(value, str) else value))
 
-    def table(self, columns, rows):
+    def table(self, columns, rows, labels=False):
+        """`labels` gives the first column the look of the label column of a facts table."""
         head = "".join(f"<th>{inline(str(c).upper())}</th>" for c in columns)
-        body = "".join(self.row(row, len(columns)) for row in rows)
+        body = "".join(self.row(row, len(columns), labels) for row in rows)
         return f"<table><tr>{head}</tr>{body}</table>"
 
-    def row(self, row, width):
+    def row(self, row, width, labels=False):
+        first = '<td class="k">' if labels else "<td>"
         if len(row) == 2 and width > 2:
-            return f'<tr><td>{inline(row[0])}</td><td colspan="{width - 1}">{inline(row[1])}</td></tr>'
-        return "<tr>" + "".join(f"<td>{inline(c)}</td>" for c in row) + "</tr>"
+            return f'<tr>{first}{inline(row[0])}</td><td colspan="{width - 1}">{inline(row[1])}</td></tr>'
+        return f"<tr>{first}{inline(row[0])}</td>" + "".join(f"<td>{inline(c)}</td>" for c in row[1:]) + "</tr>"
 
     def facts(self, rows):
         body = "".join(f'<tr><td class="k">{inline(k)}</td><td>{inline(v)}</td></tr>' for k, v in rows)
@@ -175,7 +177,8 @@ class Renderer:
             out.append(self.paragraphs(block["intro"]))
         kind = block["type"]
         if kind == "table":
-            out.append(self.table(block["columns"], block["rows"]))
+            specs = (block.get("title") or "").strip().lower() == SPECS_TITLE.lower()
+            out.append(self.table(block["columns"], block["rows"], labels=specs))
         elif kind == "facts":
             out.append(self.facts(block["rows"]))
         elif kind == "list":

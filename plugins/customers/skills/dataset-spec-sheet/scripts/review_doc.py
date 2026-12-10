@@ -153,8 +153,12 @@ def price_checks(where, columns, rows):
     for row in rows:
         for c, cell in enumerate(row):
             price = PRICE_RE.search(cell)
-            money = [float(m.replace(",", "")) for m in MONEY_RE.findall(cell)]
-            if not price or len(money) < 2:
+            if not price:
+                continue
+            # the total is in the same cell as the unit price, or in a cell after it
+            later = " ".join([cell[price.end():]] + list(row[c + 1:]))
+            money = [float(m.replace(",", "")) for m in MONEY_RE.findall(later)]
+            if not money:
                 continue
             unit_price, unit, total = float(price.group(1).replace(",", "")), price.group(2).lower(), money[-1]
             # a delivery time ("1 to 3 weeks") is not a volume

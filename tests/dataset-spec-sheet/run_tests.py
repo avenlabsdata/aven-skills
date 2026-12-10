@@ -55,7 +55,8 @@ expect("header requests: positions follow the text length", header[3]["updateTex
        and header[4]["updateParagraphStyle"]["range"] == {"segmentId": "HEADER_ID", "startIndex": 6 + n, "endIndex": 8 + n}, str(header[4]))
 expect("facts label cell", '<td class="k">Frame rate</td><td>25 fps, constant</td>' in page)
 expect("markdown link", '<a href="https://samples.example.com/multicam-studio/">Sample viewer</a>' in page)
-expect("samples row spans the device columns", '<tr><td>Samples</td><td colspan="2">Available upon request</td></tr>' in page)
+expect("samples row spans the device columns", '<tr><td class="k">Samples</td><td colspan="2">Available upon request</td></tr>' in page)
+expect("a Technical Specs table has the label column, other tables do not", '<td class="k">Resolution</td>' in page and '<td class="k">Partner 1</td>' not in page)
 expect("nested list", "<li>On request:<ul><li>Face blurring</li>" in page)
 
 # one dataset: no number in the heading
@@ -155,10 +156,10 @@ expect("review: total column ignores the count column", "row 'C': 'Film hours' +
 code, log = review(with_table(["Task", "Share of hours"], [["Bedroom", "54%"], ["Kitchen", "21%"], ["Desk", "13%"]]))
 expect("review: shares do not add to 100%", code == 1 and "adds to 88%" in log, log)
 
-good_price = edited(lambda c: c["summary"]["rows"].__setitem__(0, ["1. Multicam studio video", "About 1,550 camera-hours and 247 program hours", "Camera-minute", "$1.75 / camera-min · about $188,685", "1 week"]))
+good_price = edited(lambda c: c["summary"]["rows"].__setitem__(0, ["1. Multicam studio video", "About 1,550 camera-hours and 247 program hours", "$1.75 / camera-min", "About $188,685", "1 week"]))
 code, log = review(good_price)
 expect("review: price per minute times hours passes", code == 0 and "ERROR" not in log, log)
-bad_price = edited(lambda c: c["summary"]["rows"].__setitem__(0, ["1. Multicam studio video", "About 1,100 camera-hours", "Camera-hour", "$95 / camera-hour · about $140,500", "1 week"]))
+bad_price = edited(lambda c: c["summary"]["rows"].__setitem__(0, ["1. Multicam studio video", "About 1,100 camera-hours", "$95 / camera-hour", "About $140,500", "1 week"]))
 code, log = review(bad_price)
 expect("review: price times volume is wrong", code == 1 and "gives $104,500" in log and "$140,500" in log, log)
 
@@ -228,7 +229,7 @@ def doc_json(heading_color, header_fill, body_font, side_border, margin=None):
         {"tableRowStyle": {"tableHeader": True}, "tableCells": [cell("Spec\n", 43, header_fill, True), cell("One\n", 49, header_fill, True), cell("Two\n", 54, header_fill, True)]},
         {"tableCells": [cell("Rate\n", 60, None, False), cell("30\n", 66, None, False), cell("60\n", 70, None, False)]}]}}
     body = [para("HEADING_2", "1. Dataset\n", 1, brand["heading_font"], 15, heading_color),
-            para("HEADING_3", "Technical Specs\n", 20, brand["heading_font"], 11, brand["subheading_color"], spaceAbove=pt(14), spaceBelow=pt(4)),
+            para("HEADING_3", "Available Hours\n", 20, brand["heading_font"], 11, brand["subheading_color"], spaceAbove=pt(14), spaceBelow=pt(4)),
             table, para("NORMAL_TEXT", "Body text.\n", 80, body_font, 10, brand["text_color"])]
     header = {"h1": {"content": [para("NORMAL_TEXT", brand["header_text"] + "\n", 0, brand["heading_font"], 10, brand["muted_color"])]}}
     return {"content": {"revisionId": "rev-1", "tabs": [{"documentTab": {"body": {"content": body}, "headers": header, "documentStyle": page, "namedStyles": {"styles": []}}}]}}
@@ -255,6 +256,9 @@ margins = [r for r in fixes["requests"] if "updateDocumentStyle" in r]
 columns = [r["updateTableColumnProperties"] for r in fixes["requests"] if "updateTableColumnProperties" in r]
 expect("format: sets the page margins and makes the table as wide as the text area", code == 2 and len(margins) == 1 and len(columns) == 1
        and columns[0]["columnIndices"] == [0, 1, 2] and abs(columns[0]["tableColumnProperties"]["width"]["magnitude"] - (612 - 2 * brand["page_margin_pt"]) / 3) < 0.01, log)
+specs = json.loads(json.dumps(doc_json(brand["dataset_heading_color"], brand["table_header_fill"], brand["font"], 0)).replace("Available Hours", "Technical Specs"))
+code, log, fixes = fix(specs)
+expect("format: a Technical Specs table with a header row gets the label column", code == 2 and "label column: fill (for example: Spec)" in log, log)
 no_header = doc_json(brand["dataset_heading_color"], brand["table_header_fill"], brand["font"], 0)
 no_header["content"]["tabs"][0]["documentTab"]["headers"] = {}
 code, log, fixes = fix(no_header)

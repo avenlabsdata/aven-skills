@@ -29,7 +29,7 @@ a `note` (text after).
 | `type` | Keys | Result |
 |---|---|---|
 | `table` | `columns`, `rows` | Table with a header row. Each row has one cell per column. A row with two cells is a label and one value that spans the other columns. |
-| `facts` | `rows` | Two-column table of `[label, value]` rows. The label is bold. |
+| `facts` | `rows` | Two-column table of `[label, value]` rows. The label column has a faint fill. A `table` with the title "Technical Specs" gets the same label column, so the two kinds look the same. |
 | `list` | `items` | Bullet list. An item is a string, or `{"text": ..., "items": [...]}` for a nested list. |
 | `text` | `paragraphs` | One or more paragraphs. |
 

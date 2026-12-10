@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parent.parent
+SPECS_TITLE = "Technical Specs"
 H3_SPACE = (14, 4)  # points above and below a block heading
 
 
@@ -47,7 +48,7 @@ class Doc:
         self.headers = tab.get("headers") or {}
         self.named = {s["namedStyleType"]: s.get("textStyle", {}) for s in tab.get("namedStyles", {}).get("styles", [])}
         self.b = brand
-        self.requests, self.notes, self.clean_run = [], [], False
+        self.requests, self.notes, self.clean_run, self.last_heading = [], [], False, ""
         h1, h2, h3 = brand["heading_sizes_pt"]
         body = {"font": brand["font"], "size": brand["body_size_pt"], "color": rgb(brand["text_color"])}
         self.targets = {
@@ -103,6 +104,10 @@ class Doc:
                 fields.append("weightedFontFamily")
             if weight and "weightedFontFamily" in fields:
                 want["weightedFontFamily"] = {"fontFamily": target["font"], "weight": weight}
+            # Docs removes bold when a request sets the font with weight 400, so a bold run sets bold again
+            if "weightedFontFamily" in fields and "bold" not in fields and target.get("bold", style.get("bold")):
+                want["bold"] = True
+                fields.append("bold")
             if not fields:
                 self.clean_run = True  # a correct run is between the last request and the next one
             if fields:
@@ -139,6 +144,8 @@ class Doc:
         has_header = bool(first.get("tableRowStyle", {}).get("tableHeader")) or (
             t["columns"] > 2 and runs and all(r.get("textStyle", {}).get("bold") for r in runs))
         facts = not has_header and t["columns"] == 2
+        # a Technical Specs table with a header row has the same label column as a facts table
+        specs = has_header and self.last_heading == SPECS_TITLE.lower()
         where = (runs[0]["content"].strip() if runs else "table")[:30]
 
         def cell_range(row, col, row_span, col_span):
@@ -158,6 +165,8 @@ class Doc:
             fill(first["tableCells"], self.b["table_header_fill"], cell_range(0, 0, 1, t["columns"]), "table header row: fill")
         if facts:
             fill([r["tableCells"][0] for r in rows], self.b["facts_label_fill"], cell_range(0, 0, t["rows"], 1), "label column: fill")
+        if specs and len(rows) > 1:
+            fill([r["tableCells"][0] for r in rows[1:]], self.b["facts_label_fill"], cell_range(1, 0, t["rows"] - 1, 1), "label column: fill")
 
         self.table_width(t, start, where)
 
@@ -184,7 +193,7 @@ class Doc:
             for c, cell in enumerate(row["tableCells"]):
                 for p in cell["content"]:
                     if "paragraph" in p:
-                        self.paragraph(p, in_header_row=has_header and r == 0, label_cell=facts and c == 0)
+                        self.paragraph(p, in_header_row=has_header and r == 0, label_cell=c == 0 and (facts or (specs and r > 0)))
 
     def margins(self):
         """Set the left and right page margins. Return the width between them, or None when the doc gives no page size."""
@@ -222,6 +231,8 @@ class Doc:
         for el in self.body:
             if "paragraph" in el:
                 self.paragraph(el)
+                if el["paragraph"].get("paragraphStyle", {}).get("namedStyleType", "").startswith("HEADING"):
+                    self.last_heading = "".join(r.get("textRun", {}).get("content", "") for r in el["paragraph"]["elements"]).strip().lower()
             elif "table" in el:
                 self.table(el)
         header_text = " ".join(r.get("textRun", {}).get("content", "") for h in self.headers.values() for e in h.get("content", [])
