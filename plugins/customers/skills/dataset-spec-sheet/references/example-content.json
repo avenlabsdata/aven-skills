@@ -97,6 +97,11 @@
             "Gripper pose and gripper opening",
             "File size and SHA-256 checksum"
           ]
+        },
+        {
+          "type": "text",
+          "title": "Availability and Delivery Timing",
+          "paragraphs": ["The delivery time is to be confirmed."]
         }
       ]
     }

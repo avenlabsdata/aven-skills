@@ -100,6 +100,9 @@ class Doc:
                 want["bold"] = target["bold"]
                 fields.append("bold")
             weight = target.get("weight")
+            found_weight = (style.get("weightedFontFamily") or {}).get("weight", 400)
+            if kind == "NORMAL_TEXT" and not weight and not in_header_row and found_weight not in (400, 700):
+                weight = 400  # body text is regular. A person can make text bold, which is weight 700.
             if weight and "weightedFontFamily" not in want and (style.get("weightedFontFamily") or {}).get("weight") != weight:
                 fields.append("weightedFontFamily")
             if weight and "weightedFontFamily" in fields:

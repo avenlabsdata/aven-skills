@@ -26,6 +26,7 @@ BLOCK_TYPES = ("table", "facts", "list", "text")
 SPECS_TITLE = "Technical Specs"
 NO_SAMPLES = "Available upon request"
 METADATA_TITLE = "Available Metadata"
+TIMING_TITLE = "Availability and Delivery Timing"
 PLACEHOLDER_RE = re.compile(r"\b(TBD|TODO|XXX+|lorem ipsum|placeholder)\b|<[a-z_ ]+>|\?\?+", re.IGNORECASE)
 LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)|(https?://[^\s<]+[^\s<.,;:)])")
 BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
@@ -80,6 +81,8 @@ def validate(content, forbidden):
         titles = [(block.get("title") or "").strip().lower() for block in dataset.get("blocks") or []]
         if METADATA_TITLE.lower() not in titles:
             errors.append(f"{where}: a dataset needs an '{METADATA_TITLE}' block. List the fields, or write one item: 'To be confirmed'.")
+        if not titles or titles[-1] != TIMING_TITLE.lower():
+            errors.append(f"{where}: the last block of a dataset must be '{TIMING_TITLE}'. Write 'To be confirmed' when the timing is not known.")
     if content.get("summary"):
         errors += check_block(dict(content["summary"], type="table"), "summary")
     return errors

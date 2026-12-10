@@ -52,6 +52,7 @@ The script writes nothing and exits with code 1 when it finds:
 - A row with the wrong number of cells.
 - A "Technical Specs" block with no "Samples" row.
 - A dataset with no "Available Metadata" block.
+- A dataset whose last block is not "Availability and Delivery Timing".
 - A dataset with no `data_type`, or with no "Technical Specs" block.
 - A "Technical Specs" block that does not have the standard rows of its
   data type, in the standard order, with the standard labels.

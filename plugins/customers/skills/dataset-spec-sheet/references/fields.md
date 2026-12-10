@@ -5,7 +5,8 @@ lists fields, not values. Find each value in the source the user gives.
 
 Use the block titles below as written. Use the block type in parentheses
 (see `content-format.md`). Leave out a block that does not apply, but
-keep Technical Specs and Available Metadata in every dataset.
+keep Technical Specs, Available Metadata, and Availability and
+Delivery Timing in every dataset.
 
 ## Every dataset
 
@@ -28,8 +29,10 @@ keep Technical Specs and Available Metadata in every dataset.
    script stops when it is missing. List the fields delivered with each
    file. Put optional services under an "On request:" item. When the
    fields are not known, write one item: "To be confirmed".
-6. **Availability and Delivery Timing** (`text`). Where we deliver, the
-   lead time, and if samples are available.
+6. **Availability and Delivery Timing** (`text`). Every dataset has
+   this block, and it is the last block. The script stops when it is
+   not. Write where we deliver and the lead time. When the timing is
+   not known, write "The delivery time is to be confirmed."
 
 ## Delivery schema to leave out
 
