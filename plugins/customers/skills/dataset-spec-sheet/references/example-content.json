@@ -69,6 +69,17 @@
             ["Gripper opening", "In meters, every frame", "To be confirmed"],
             ["Samples", "Available upon request"]
           ]
+        },
+        {
+          "type": "list",
+          "title": "Available Metadata",
+          "intro": "With each episode, we provide:",
+          "items": [
+            "Task name and duration",
+            "Camera ID, resolution and frame rate",
+            "Gripper pose and gripper opening",
+            "File size and SHA-256 checksum"
+          ]
         }
       ]
     }

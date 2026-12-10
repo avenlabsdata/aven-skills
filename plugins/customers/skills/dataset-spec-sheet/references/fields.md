@@ -4,7 +4,8 @@ This file lists what a customer must know to write an order form. It
 lists fields, not values. Find each value in the source the user gives.
 
 Use the block titles below as written. Use the block type in parentheses
-(see `content-format.md`). Leave out a block that does not apply.
+(see `content-format.md`). Leave out a block that does not apply, but
+keep Technical Specs and Available Metadata in every dataset.
 
 ## Every dataset
 
@@ -21,8 +22,10 @@ Use the block titles below as written. Use the block type in parentheses
    variants with one column per variant). Fields are in the sections below.
 4. **Breakdown** (`table`, optional). Share of hours by genre, language,
    task or environment. Title it "Breakdown of <dimension> across hours".
-5. **Available Metadata** (`list`). The fields delivered with each file.
-   Put optional services under an "On request:" item.
+5. **Available Metadata** (`list`). Every dataset has this block. The
+   script stops when it is missing. List the fields delivered with each
+   file. Put optional services under an "On request:" item. When the
+   fields are not known, write one item: "To be confirmed".
 6. **Availability and Delivery Timing** (`text`). Where we deliver, the
    lead time, and if samples are available.
 

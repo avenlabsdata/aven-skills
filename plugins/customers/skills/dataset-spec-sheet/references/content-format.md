@@ -50,6 +50,7 @@ The script writes nothing and exits with code 1 when it finds:
 - Placeholder text: TBD, TODO, XXX, "lorem ipsum", `<...>`, `??`.
 - A row with the wrong number of cells.
 - A "Technical Specs" block with no "Samples" row.
+- A dataset with no "Available Metadata" block.
 - A name from the `--forbid` file.
 
 ## HTML form, for a session with no shell

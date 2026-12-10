@@ -75,6 +75,7 @@ BAD = {
     "wrong cell count": lambda c: c["datasets"][0]["blocks"][0]["rows"].append(["Partner 3", "4", "20"]),
     "specs facts without samples": lambda c: c["datasets"][0]["blocks"][1]["rows"].pop(),
     "specs table without samples": lambda c: c["datasets"][1]["blocks"][0]["rows"].pop(),
+    "dataset without available metadata": lambda c: c["datasets"][1]["blocks"].pop(),
     "unknown block type": lambda c: c["datasets"][0]["blocks"][0].update(type="chart"),
     "missing customer": lambda c: c.pop("customer"),
 }
