@@ -39,7 +39,8 @@ Do not use it for these:
    - The customer name as it must show in the doc.
    - The datasets to include, and their order.
    - The source of the facts for each dataset.
-   - Whether to include prices. The default is no.
+   - The price of each dataset, for the Max Dollars column of the
+     summary table. Prices come from the user only.
 2. **Collect the facts.** Read [references/fields.md](references/fields.md).
    It lists the fields for each data type. For each field, find the value
    in the source. Obey these rules:

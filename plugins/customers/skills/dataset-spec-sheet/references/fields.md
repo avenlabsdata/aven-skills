@@ -30,8 +30,14 @@ Use the block titles below as written. Use the block type in parentheses
 ## Summary table
 
 Use a `summary` when the doc has more than one dataset. Columns:
-Dataset, Available volume, Unit, Delivery timeline. Add price columns
-only when the user asks for prices.
+Dataset, Available volume, Unit, Max Dollars, Delivery timeline.
+
+- Max Dollars is the unit price and the total for the full volume.
+  Example: "$95 / camera-hour · about $104,500".
+- The price comes from the user. Never calculate a price from other
+  documents. Write "To be confirmed" when the user gives no price.
+- Leave the column out only when the user says the doc has no prices.
+- Prices go in the summary table only. Do not repeat them in a dataset.
 
 ## Technical Specs: video
 

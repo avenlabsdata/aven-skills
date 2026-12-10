@@ -2,10 +2,10 @@
   "customer": "Customer A",
   "date": "December 2026",
   "summary": {
-    "columns": ["Dataset", "Available volume", "Unit", "Delivery timeline"],
+    "columns": ["Dataset", "Available volume", "Unit", "Max Dollars", "Delivery timeline"],
     "rows": [
-      ["1. Multicam studio video", "About 1,100 camera-hours", "Camera-hour", "1 to 3 weeks from signature"],
-      ["2. Handheld gripper manipulation", "About 4,000 hours", "Hour", "To be confirmed"]
+      ["1. Multicam studio video", "About 1,100 camera-hours", "Camera-hour", "$95 / camera-hour · about $104,500", "1 to 3 weeks from signature"],
+      ["2. Handheld gripper manipulation", "About 4,000 hours", "Hour", "To be confirmed", "To be confirmed"]
     ]
   },
   "datasets": [
