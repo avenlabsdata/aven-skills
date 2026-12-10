@@ -39,6 +39,16 @@ Dataset, Available volume, Unit, Max Dollars, Delivery timeline.
 - Leave the column out only when the user says the doc has no prices.
 - Prices go in the summary table only. Do not repeat them in a dataset.
 
+## Samples row
+
+Every Technical Specs block ends with a "Samples" row. The script stops
+when the row is missing.
+
+- If the user gives a link to samples, write it as a link.
+- If not, write "Available upon request". This is the default.
+- In a table with one column per variant, write the row with two cells:
+  `["Samples", "Available upon request"]`. The value spans the columns.
+
 ## Technical Specs: video
 
 - Format: container, codec, resolution. Example: 1080p HEVC (H.265) MP4.
@@ -52,7 +62,6 @@ Dataset, Available volume, Unit, Max Dollars, Delivery timeline.
 - Dubbing: yes or no.
 - Burned-in subtitles and graphics: yes or no, and what kind.
 - File length: typical, minimum, maximum.
-- Samples: a link the customer can open.
 
 ## Technical Specs: multi-camera video
 

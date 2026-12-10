@@ -28,7 +28,7 @@ a `note` (text after).
 
 | `type` | Keys | Result |
 |---|---|---|
-| `table` | `columns`, `rows` | Table with a header row. Each row has one cell per column. |
+| `table` | `columns`, `rows` | Table with a header row. Each row has one cell per column. A row with two cells is a label and one value that spans the other columns. |
 | `facts` | `rows` | Two-column table of `[label, value]` rows. The label is bold. |
 | `list` | `items` | Bullet list. An item is a string, or `{"text": ..., "items": [...]}` for a nested list. |
 | `text` | `paragraphs` | One or more paragraphs. |
@@ -50,6 +50,7 @@ The script writes nothing and exits with code 1 when it finds:
 - An empty string anywhere in the content.
 - Placeholder text: TBD, TODO, XXX, "lorem ipsum", `<...>`, `??`.
 - A row with the wrong number of cells.
+- A "Technical Specs" block with no "Samples" row.
 - A name from the `--forbid` file.
 
 ## HTML form, for a session with no shell

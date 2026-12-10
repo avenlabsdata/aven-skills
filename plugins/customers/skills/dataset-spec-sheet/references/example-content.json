@@ -67,7 +67,8 @@
             ["Resolution", "1280 x 720", "1408 x 1280 (head), 640 x 480 (wrist)"],
             ["Frame rate", "30 fps", "30 fps"],
             ["Gripper pose (6-DoF)", "Every frame, with a validity flag", "Every frame"],
-            ["Gripper opening", "In meters, every frame", "To be confirmed"]
+            ["Gripper opening", "In meters, every frame", "To be confirmed"],
+            ["Samples", "Available upon request"]
           ],
           "note": "Specs are measured on the sample reviewed to date (40 episodes, 1.5 hours). Total volume is a reported figure."
         },

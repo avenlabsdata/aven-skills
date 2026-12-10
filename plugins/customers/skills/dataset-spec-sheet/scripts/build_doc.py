@@ -18,6 +18,8 @@ from pathlib import Path
 
 SKILL = Path(__file__).resolve().parent.parent
 BLOCK_TYPES = ("table", "facts", "list", "text")
+SPECS_TITLE = "Technical Specs"
+NO_SAMPLES = "Available upon request"
 PLACEHOLDER_RE = re.compile(r"\b(TBD|TODO|XXX+|lorem ipsum|placeholder)\b|<[a-z_ ]+>|\?\?+", re.IGNORECASE)
 LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)|(https?://[^\s<]+[^\s<.,;:)])")
 BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
@@ -82,16 +84,28 @@ def check_block(block, where):
         columns, rows = block.get("columns") or [], block.get("rows") or []
         if not columns or not rows:
             return [f"{where}: a table needs columns and rows"]
-        return [f"{where}.rows[{i}]: {len(r)} cells, {len(columns)} columns" for i, r in enumerate(rows) if len(r) != len(columns)]
+        # a row of two cells is a label and one value that spans the other columns
+        bad = [f"{where}.rows[{i}]: {len(r)} cells, {len(columns)} columns" for i, r in enumerate(rows) if len(r) not in (len(columns), 2)]
+        return bad + samples_row(block, where)
     if kind == "facts":
         rows = block.get("rows") or []
         bad = [f"{where}.rows[{i}]: a facts row is [label, value]" for i, r in enumerate(rows) if len(r) != 2]
-        return bad or ([] if rows else [f"{where}: a facts block needs rows"])
+        return bad or (samples_row(block, where) if rows else [f"{where}: a facts block needs rows"])
     if kind == "list" and not block.get("items"):
         return [f"{where}: a list needs items"]
     if kind == "text" and not block.get("paragraphs"):
         return [f"{where}: a text block needs paragraphs"]
     return []
+
+
+def samples_row(block, where):
+    """Return a problem when a Technical Specs block has no Samples row."""
+    if (block.get("title") or "").strip().lower() != SPECS_TITLE.lower():
+        return []
+    labels = [str(r[0]).strip().lower() for r in block.get("rows") or [] if r]
+    if "samples" in labels:
+        return []
+    return [f"{where}: a '{SPECS_TITLE}' block needs a 'Samples' row. Give a link, or write '{NO_SAMPLES}'."]
 
 
 class Renderer:
@@ -129,8 +143,13 @@ class Renderer:
 
     def table(self, columns, rows):
         head = "".join(f"<th>{inline(c)}</th>" for c in columns)
-        body = "".join("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in row) + "</tr>" for row in rows)
+        body = "".join(self.row(row, len(columns)) for row in rows)
         return f"<table><tr>{head}</tr>{body}</table>"
+
+    def row(self, row, width):
+        if len(row) == 2 and width > 2:
+            return f'<tr><td>{inline(row[0])}</td><td colspan="{width - 1}">{inline(row[1])}</td></tr>'
+        return "<tr>" + "".join(f"<td>{inline(c)}</td>" for c in row) + "</tr>"
 
     def facts(self, rows):
         body = "".join(f'<tr><td class="k">{inline(k)}</td><td>{inline(v)}</td></tr>' for k, v in rows)

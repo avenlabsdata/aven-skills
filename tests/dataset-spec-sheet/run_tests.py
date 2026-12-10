@@ -47,6 +47,7 @@ expect("datasets are numbered", "<h2>1. Multicam studio video</h2>" in page and 
 expect("logo and brand colors", brand["logo_url"] in page and brand["table_header_fill"] in page)
 expect("facts label cell", '<td class="k">Frame rate</td><td>25 fps, constant</td>' in page)
 expect("markdown link", '<a href="https://samples.example.com/multicam-studio/">Sample viewer</a>' in page)
+expect("samples row spans the device columns", '<tr><td>Samples</td><td colspan="2">Available upon request</td></tr>' in page)
 expect("nested list", "<li>On request:<ul><li>Face blurring</li>" in page)
 
 # one dataset: no number in the heading
@@ -62,7 +63,9 @@ BAD = {
     "empty value": lambda c: c["datasets"][0]["blocks"][1]["rows"].__setitem__(0, ["Format", " "]),
     "placeholder TBD": lambda c: c["datasets"][0]["blocks"][1]["rows"].__setitem__(0, ["Format", "TBD"]),
     "placeholder brackets": lambda c: c["datasets"][0].update(description="Delivered to <bucket>."),
-    "wrong cell count": lambda c: c["datasets"][0]["blocks"][0]["rows"].append(["Partner 3", "4"]),
+    "wrong cell count": lambda c: c["datasets"][0]["blocks"][0]["rows"].append(["Partner 3", "4", "20"]),
+    "specs facts without samples": lambda c: c["datasets"][0]["blocks"][1]["rows"].pop(),
+    "specs table without samples": lambda c: c["datasets"][1]["blocks"][0]["rows"].pop(),
     "unknown block type": lambda c: c["datasets"][0]["blocks"][0].update(type="chart"),
     "missing customer": lambda c: c.pop("customer"),
 }
