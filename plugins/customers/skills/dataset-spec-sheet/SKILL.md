@@ -88,12 +88,15 @@ Do not use it for these:
 
          [{"insertText": {"location": {"segmentId": ID, "index": 0}, "text": TEXT}},
           {"updateTextStyle": {"range": {"segmentId": ID, "startIndex": 0, "endIndex": N},
-            "textStyle": {"fontSize": {"magnitude": 8, "unit": "PT"},
+            "textStyle": {"fontSize": {"magnitude": 10, "unit": "PT"},
               "weightedFontFamily": {"fontFamily": HEADING_FONT, "weight": 500},
               "foregroundColor": {"color": {"rgbColor": MUTED_COLOR}}},
             "fields": "fontSize,weightedFontFamily,foregroundColor"}},
           {"updateParagraphStyle": {"range": {"segmentId": ID, "startIndex": 0, "endIndex": N},
-            "paragraphStyle": {"alignment": "END"}, "fields": "alignment"}}]
+            "paragraphStyle": {"alignment": "END"}, "fields": "alignment"}},
+          {"updateDocumentStyle": {"tabId": "t.0",
+            "documentStyle": {"marginHeader": {"magnitude": 50, "unit": "PT"}},
+            "fields": "marginHeader"}}]
 
      Take `HEADING_FONT` and `MUTED_COLOR` from `brand.json`. Write the
      color as red, green and blue values from 0 to 1.
