@@ -22,6 +22,7 @@ Edit `brand.json`. The script reads it on each run.
 | `table_header_fill`, `table_header_text`, `table_header_rule` | Header row: fill, text, and the rule below it. |
 | `table_border_color` | The rule between rows. Tables have no side borders. |
 | `facts_label_fill` | Fill of the label column in a facts table. |
+| `header_text` | Text of the page header, at the right of each page. Claude adds it after Drive creates the doc (step 7 of `SKILL.md`). |
 | `footer` | One line at the end of the doc. Empty means no footer. |
 
 Write one CSS rule per element in `build_doc.py`. The Drive converter

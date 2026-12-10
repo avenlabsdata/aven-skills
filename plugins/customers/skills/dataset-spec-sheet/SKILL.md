@@ -29,6 +29,8 @@ Do not use it for these:
 ## What it needs
 
 - The Google Drive connector, to create the doc. Without it, stop and say so.
+- The Google Docs connector, to add the page header. Without it, create
+  the doc and tell the user that the header is missing.
 - A shell with `python3`, to run `scripts/build_doc.py`. In a session with
   no shell, write the HTML by hand in the same form (see step 4).
 - From the user: the customer name, the datasets, and the source of the facts.
@@ -77,9 +79,28 @@ Do not use it for these:
 6. **Create the doc.** Call the Drive `create_file` tool with
    `contentMimeType: "text/html"` and the HTML as `textContent`. Title:
    `[<Customer>] Aven Labs Dataset Spec Sheet - <Month Year>`.
-7. **Check the doc.** Read it back. Check that every dataset, table and
-   number in the content file is in the doc, and that the logo shows.
-8. **Give the user the link.** List the fields marked "To be confirmed".
+7. **Add the page header.** The HTML cannot make a page header. Use the
+   Docs `update_doc` tool on the new doc, in two calls:
+   - Call 1: `[{"createHeader": {"type": "DEFAULT"}}]`. The reply gives
+     a `headerId`.
+   - Call 2, with that id as `segmentId` and `header_text` from
+     `brand.json` as the text (`N` is its length):
+
+         [{"insertText": {"location": {"segmentId": ID, "index": 0}, "text": TEXT}},
+          {"updateTextStyle": {"range": {"segmentId": ID, "startIndex": 0, "endIndex": N},
+            "textStyle": {"fontSize": {"magnitude": 8, "unit": "PT"},
+              "weightedFontFamily": {"fontFamily": HEADING_FONT, "weight": 500},
+              "foregroundColor": {"color": {"rgbColor": MUTED_COLOR}}},
+            "fields": "fontSize,weightedFontFamily,foregroundColor"}},
+          {"updateParagraphStyle": {"range": {"segmentId": ID, "startIndex": 0, "endIndex": N},
+            "paragraphStyle": {"alignment": "END"}, "fields": "alignment"}}]
+
+     Take `HEADING_FONT` and `MUTED_COLOR` from `brand.json`. Write the
+     color as red, green and blue values from 0 to 1.
+8. **Check the doc.** Read it back. Check that every dataset, table and
+   number in the content file is in the doc, that the logo shows, and
+   that the header is on each page.
+9. **Give the user the link.** List the fields marked "To be confirmed".
    Do not share the doc with anyone. The user shares it.
 
 ## Files
