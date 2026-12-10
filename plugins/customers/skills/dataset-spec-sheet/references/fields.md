@@ -1,0 +1,82 @@
+# Fields
+
+This file lists what a customer must know to write an order form. It
+lists fields, not values. Find each value in the source the user gives.
+
+Use the block titles below as written. Use the block type in parentheses
+(see `content-format.md`). Leave out a block that does not apply.
+
+## Every dataset
+
+1. **Description** (the dataset `description`). Two to four sentences:
+   - What the data is and how it was captured.
+   - The type of source and the region. No partner names.
+   - What work the data suits.
+2. **Available Hours** (`table`). One row per source, sport, device or tier.
+   - Volume now, with the unit: hours, camera-hours, episodes, files.
+   - Growth rate, if the dataset grows.
+   - A note that says which numbers are measured and which are reported.
+3. **Technical Specs** (`facts` for one variant, `table` for many
+   variants with one column per variant). Fields are in the sections below.
+4. **Breakdown** (`table`, optional). Share of hours by genre, language,
+   task or environment. Title it "Breakdown of <dimension> across hours".
+5. **Available Metadata** (`list`). The fields delivered with each file.
+   Put optional services under an "On request:" item.
+6. **Delivery File Structure** (`table`, columns Path and Contents).
+   Include it when the layout is known. One row per file or folder.
+7. **Availability and Delivery Timing** (`text`). Where we deliver, the
+   lead time, and if samples are available.
+
+## Summary table
+
+Use a `summary` when the doc has more than one dataset. Columns:
+Dataset, Available volume, Unit, Delivery timeline. Add price columns
+only when the user asks for prices.
+
+## Technical Specs: video
+
+- Format: container, codec, resolution. Example: 1080p HEVC (H.265) MP4.
+- Original files or transcodes, and what is available on request.
+- Aspect ratio and orientation.
+- Frame rate: the rate, and constant or variable.
+- Interlacing: yes or no. If yes, the share, and if deinterlaced files
+  are available.
+- Bit depth and color: 8-bit or 10-bit, SDR or HDR.
+- Audio: present or not, codec, sample rate, channels, languages.
+- Dubbing: yes or no.
+- Burned-in subtitles and graphics: yes or no, and what kind.
+- File length: typical, minimum, maximum.
+- Samples: a link the customer can open.
+
+## Technical Specs: multi-camera video
+
+Give the video fields, and add:
+
+- Cameras per scene or match.
+- Camera positions: static, or pan, tilt and zoom.
+- Synchronization: how the feeds are aligned, and to what accuracy.
+- Program feed: included or not, with or without graphics.
+- Unique hours and total camera-hours, as two numbers.
+
+## Technical Specs: robot and manipulation data
+
+Use one column per device or robot.
+
+- Robot or capture device, by type. No vendor names unless the user says so.
+- Cameras per episode, with positions.
+- Resolution and frame rate, per camera.
+- Typical episode length.
+- State: joint positions, gripper state, with rate and units.
+- Action: what is logged, the rate, and the delay between action and state.
+- Pose: end-effector or gripper pose, 6-DoF, with rate.
+- Timestamps: absolute or relative, and per frame or per sample.
+- Calibration: camera intrinsics and extrinsics, measured or design values.
+- Robot model (URDF): included or not.
+- Synchronization between cameras: method and accuracy.
+- Tasks: example tasks, and outcome labels if they exist.
+
+## Other data types
+
+For a data type that is not above, keep the "Every dataset" blocks. For
+Technical Specs, list what a customer needs to load and check the files:
+format, size or resolution, rate, units, and structure.

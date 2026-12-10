@@ -1,0 +1,102 @@
+---
+name: dataset-spec-sheet
+description: Create an Aven Labs branded Google Doc that describes one or more datasets for a customer, in a standard layout. Use when someone asks for a dataset spec sheet, dataset description, dataset proposal, dataset one-pager or "specs for a customer" as a Google Doc, or asks to put dataset descriptions into the Aven template. Do not use for delivery READMEs, internal audits, or contracts.
+---
+
+# Dataset spec sheet
+
+- **Owner:** the skill maintainer. Set the name in the PR.
+- **Writes to:** Google Drive. The skill creates one new Google Doc in the
+  user's Drive. It changes no other file, bucket or database.
+
+The skill holds the layout, the brand and the list of fields. It holds no
+dataset facts. Numbers and specs change, so the facts come from the user
+or from a source the user names, each time.
+
+## When to use
+
+- The user wants a customer-facing document that describes datasets.
+- The user has dataset facts in notes, a doc, or a table and wants them
+  in the standard layout.
+
+Do not use it for these:
+
+- A README or manifest inside a delivery. Use `stage-delivery`.
+- An internal audit or partner review. Those name partners.
+- A change to a spec sheet that exists. Edit that doc in place with the
+  Google Docs connector.
+
+## What it needs
+
+- The Google Drive connector, to create the doc. Without it, stop and say so.
+- A shell with `python3`, to run `scripts/build_doc.py`. In a session with
+  no shell, write the HTML by hand in the same form (see step 4).
+- From the user: the customer name, the datasets, and the source of the facts.
+
+## Steps
+
+1. **Collect the inputs.** Ask only for what is missing:
+   - The customer name as it must show in the doc.
+   - The datasets to include, and their order.
+   - The source of the facts for each dataset.
+   - Whether to include prices. The default is no.
+2. **Collect the facts.** Read [references/fields.md](references/fields.md).
+   It lists the fields for each data type. For each field, find the value
+   in the source. Obey these rules:
+   - Never write a number or spec that has no source. Never estimate.
+   - If a value is not known, write "To be confirmed" or remove the row.
+     Tell the user which fields are open.
+   - Say if a number is measured or reported. Example: "Specs are measured
+     on the sample (40 episodes). Total volume is a reported figure."
+   - Give a range and a share when a value changes across the dataset.
+   - Never name a partner or a source company. Write "Partner 1",
+     "Partner 2". Describe the source by type and region.
+   - Do not include internal bucket paths, internal links or audit notes.
+3. **Write the content file.** Follow
+   [references/content-format.md](references/content-format.md). Start from
+   [references/example-content.json](references/example-content.json).
+   Use the block titles from `fields.md`. Do not invent new section names
+   when a standard one fits.
+4. **Build the HTML.** `SK` is this skill's base directory.
+
+       python3 $SK/scripts/build_doc.py content.json --out sheet.html --forbid partners.txt
+
+   - `--forbid` takes a file with one partner name per line. The script
+     stops if a name is in the content. Get the names from the user or
+     from the partner list the user points to. Do not store that file in
+     the skill folder or in Drive.
+   - The script also stops on an empty value or a placeholder.
+   - If the script says the logo is not reachable, tell the user. The doc
+     has no logo until the logo file is on the `main` branch.
+   - With no shell: write the same HTML by hand. Copy the `<style>` block
+     and the element pattern from the example in `content-format.md`.
+5. **Show the user the content before you create the doc.** List the
+   datasets, the open fields, and each number with its source. Create the
+   doc only after the user agrees. The doc goes to a customer.
+6. **Create the doc.** Call the Drive `create_file` tool with
+   `contentMimeType: "text/html"` and the HTML as `textContent`. Title:
+   `[<Customer>] Aven Labs Dataset Spec Sheet - <Month Year>`.
+7. **Check the doc.** Read it back. Check that every dataset, table and
+   number in the content file is in the doc, and that the logo shows.
+8. **Give the user the link.** List the fields marked "To be confirmed".
+   Do not share the doc with anyone. The user shares it.
+
+## Files
+
+- `scripts/build_doc.py`: builds the HTML from the content file and the
+  brand file. It validates the content first. Standard library only.
+- `brand.json`: company name, logo URL, font and colors. Change the look
+  here, not in the script.
+- `assets/aven-logo.png`: the logo. `brand.json` points to its public URL
+  on the `main` branch.
+- `references/fields.md`: the fields to give for each data type.
+- `references/content-format.md`: the format of the content file.
+- `references/example-content.json`: a full example with invented values.
+
+## Landmines
+
+- Google fetches the logo from a public URL. A logo that is only on a
+  branch or only on a local disk does not show. The first test doc had no
+  logo for this reason.
+- Drive makes a new doc on each `create_file` call. To change a doc that
+  exists, edit it with the Google Docs connector. Do not create a second one.

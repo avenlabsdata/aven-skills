@@ -1,0 +1,220 @@
+"""Build the HTML of a branded dataset spec sheet from a JSON content file.
+
+    python3 build_doc.py content.json --out sheet.html [--brand brand.json] [--forbid names.txt] [--no-logo-check]
+
+The content file holds the facts. This script holds the layout and the brand. Upload the HTML with the
+Drive connector (`contentMimeType: text/html`); Drive converts it to a Google Doc.
+
+The script stops with exit code 1 when the content has an empty value, a placeholder, or a forbidden name.
+Standard library only.
+"""
+import argparse
+import html
+import json
+import re
+import sys
+import urllib.request
+from pathlib import Path
+
+SKILL = Path(__file__).resolve().parent.parent
+BLOCK_TYPES = ("table", "facts", "list", "text")
+PLACEHOLDER_RE = re.compile(r"\b(TBD|TODO|XXX+|lorem ipsum|placeholder)\b|<[a-z_ ]+>|\?\?+", re.IGNORECASE)
+LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)|(https?://[^\s<]+[^\s<.,;:)])")
+BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
+
+
+def inline(text):
+    """Escape a text value. Convert [text](url), bare URLs and **bold** to HTML."""
+    out, pos = [], 0
+    text = str(text)
+    for m in LINK_RE.finditer(text):
+        out.append(html.escape(text[pos:m.start()]))
+        label, url = (m.group(1), m.group(2)) if m.group(2) else (re.sub(r"^https?://", "", m.group(3)), m.group(3))
+        out.append(f'<a href="{html.escape(url)}">{html.escape(label)}</a>')
+        pos = m.end()
+    out.append(html.escape(text[pos:]))
+    return BOLD_RE.sub(r"<b>\1</b>", "".join(out))
+
+
+def strings(node, path):
+    """Yield (path, string) for every string in the content."""
+    if isinstance(node, str):
+        yield path, node
+    elif isinstance(node, list):
+        for i, item in enumerate(node):
+            yield from strings(item, f"{path}[{i}]")
+    elif isinstance(node, dict):
+        for key, item in node.items():
+            yield from strings(item, f"{path}.{key}" if path else key)
+
+
+def validate(content, forbidden):
+    """Return the list of problems in the content."""
+    errors = []
+    for key in ("customer", "date", "datasets"):
+        if not content.get(key):
+            errors.append(f"{key}: required")
+    for path, value in strings(content, ""):
+        if not value.strip():
+            errors.append(f"{path}: empty value. Write 'To be confirmed' or remove the row.")
+        elif PLACEHOLDER_RE.search(value):
+            errors.append(f"{path}: placeholder text: {value[:60]!r}")
+        for name in forbidden:
+            if re.search(rf"(?<![A-Za-z0-9]){re.escape(name)}(?![A-Za-z0-9])", value, re.IGNORECASE):
+                errors.append(f"{path}: forbidden name '{name}'")
+    for d, dataset in enumerate(content.get("datasets") or []):
+        where = f"datasets[{d}]"
+        if not dataset.get("name") or not dataset.get("description"):
+            errors.append(f"{where}: name and description are required")
+        for b, block in enumerate(dataset.get("blocks") or []):
+            errors += check_block(block, f"{where}.blocks[{b}]")
+    if content.get("summary"):
+        errors += check_block(dict(content["summary"], type="table"), "summary")
+    return errors
+
+
+def check_block(block, where):
+    """Return the problems in one block."""
+    kind = block.get("type")
+    if kind not in BLOCK_TYPES:
+        return [f"{where}: type must be one of {', '.join(BLOCK_TYPES)}"]
+    if kind == "table":
+        columns, rows = block.get("columns") or [], block.get("rows") or []
+        if not columns or not rows:
+            return [f"{where}: a table needs columns and rows"]
+        return [f"{where}.rows[{i}]: {len(r)} cells, {len(columns)} columns" for i, r in enumerate(rows) if len(r) != len(columns)]
+    if kind == "facts":
+        rows = block.get("rows") or []
+        bad = [f"{where}.rows[{i}]: a facts row is [label, value]" for i, r in enumerate(rows) if len(r) != 2]
+        return bad or ([] if rows else [f"{where}: a facts block needs rows"])
+    if kind == "list" and not block.get("items"):
+        return [f"{where}: a list needs items"]
+    if kind == "text" and not block.get("paragraphs"):
+        return [f"{where}: a text block needs paragraphs"]
+    return []
+
+
+class Renderer:
+    """Turn validated content into HTML. One style block carries the brand, so the HTML stays small."""
+
+    def __init__(self, brand, logo):
+        self.b = brand
+        self.logo = logo
+
+    def css(self):
+        b = self.b
+        text = f"font-family:'{b['font']}';font-size:{b['body_size_pt']}pt"
+        border = f"border:1px solid {b['table_border_color']};padding:4pt"
+        return (f"p,li{{{text};color:{b['text_color']}}}"
+                f"h1,h2,h3{{font-family:'{b['font']}';color:{b['heading_color']}}}"
+                f"table{{border-collapse:collapse;width:100%}}"
+                f"td{{{border};vertical-align:top;{text};color:{b['text_color']}}}"
+                f"th{{{border};text-align:left;{text};background-color:{b['table_header_fill']};color:{b['table_header_text']}}}"
+                f"td.k{{width:25%;font-weight:bold;background-color:{b['facts_label_fill']}}}"
+                f"h2{{margin-top:20pt}}"
+                f"p.m{{color:{b['muted_color']};margin-bottom:10pt}}"
+                f"p.n{{margin-top:6pt}}")
+
+    def paragraphs(self, value, cls=""):
+        tag = f'<p class="{cls}">' if cls else "<p>"
+        return "".join(f"{tag}{inline(t)}</p>" for t in ([value] if isinstance(value, str) else value))
+
+    def table(self, columns, rows):
+        head = "".join(f"<th>{inline(c)}</th>" for c in columns)
+        body = "".join("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in row) + "</tr>" for row in rows)
+        return f"<table><tr>{head}</tr>{body}</table>"
+
+    def facts(self, rows):
+        body = "".join(f'<tr><td class="k">{inline(k)}</td><td>{inline(v)}</td></tr>' for k, v in rows)
+        return f"<table>{body}</table>"
+
+    def items(self, items):
+        out = []
+        for item in items:
+            if isinstance(item, dict):
+                out.append(f"<li>{inline(item['text'])}{self.items(item.get('items') or [])}</li>")
+            else:
+                out.append(f"<li>{inline(item)}</li>")
+        return f"<ul>{''.join(out)}</ul>" if out else ""
+
+    def block(self, block):
+        out = [f"<h3>{inline(block['title'])}</h3>"] if block.get("title") else []
+        if block.get("intro"):
+            out.append(self.paragraphs(block["intro"]))
+        kind = block["type"]
+        if kind == "table":
+            out.append(self.table(block["columns"], block["rows"]))
+        elif kind == "facts":
+            out.append(self.facts(block["rows"]))
+        elif kind == "list":
+            out.append(self.items(block["items"]))
+        else:
+            out.append(self.paragraphs(block["paragraphs"]))
+        if block.get("note"):
+            out.append(self.paragraphs(block["note"], "n"))
+        return "".join(out)
+
+    def document(self, content):
+        b = self.b
+        title = content.get("title") or b["default_title"].format(company=b["company"])
+        out = [f"<html><head><style>{self.css()}</style></head><body>"]
+        if self.logo:
+            out.append(f'<p><img src="{html.escape(self.logo)}" width="{b["logo_width_px"]}" height="{b["logo_height_px"]}"></p>')
+        out.append(f"<h1>{inline(title)}</h1>")
+        out.append(f'<p class="m">Prepared for {inline(content["customer"])}, {inline(content["date"])}</p>')
+        if content.get("summary"):
+            out.append(self.block(dict(content["summary"], type="table")))
+        datasets = content["datasets"]
+        for n, dataset in enumerate(datasets, 1):
+            number = f"{n}. " if len(datasets) > 1 else ""
+            out.append(f"<h2>{number}{inline(dataset['name'])}</h2>")
+            out.append(self.paragraphs(dataset["description"]))
+            out += [self.block(block) for block in dataset.get("blocks") or []]
+        if b.get("footer"):
+            out.append(f'<p class="m">{inline(b["footer"])}</p>')
+        out.append("</body></html>")
+        return "".join(out)
+
+
+def logo_ok(url):
+    """Return True when the logo URL answers with an image."""
+    try:
+        request = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "spec-sheet-builder"})
+        with urllib.request.urlopen(request, timeout=10) as response:
+            return response.status == 200 and response.headers.get("Content-Type", "").startswith("image/")
+    except Exception:
+        return False
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("content", help="JSON content file (see references/content-format.md)")
+    ap.add_argument("--out", required=True, help="HTML file to write")
+    ap.add_argument("--brand", default=str(SKILL / "brand.json"), help="brand file (default: the one in the skill)")
+    ap.add_argument("--forbid", help="file with one forbidden name per line, for example partner names")
+    ap.add_argument("--no-logo-check", action="store_true", help="do not test that the logo URL is reachable")
+    args = ap.parse_args()
+
+    content = json.loads(Path(args.content).read_text())
+    brand = json.loads(Path(args.brand).read_text())
+    forbidden = []
+    if args.forbid:
+        forbidden = [line.strip() for line in Path(args.forbid).read_text().splitlines() if line.strip()]
+    errors = validate(content, forbidden)
+    if errors:
+        print("\n".join(errors))
+        print(f"{len(errors)} problem(s). Nothing written.")
+        sys.exit(1)
+
+    logo = brand.get("logo_url") or ""
+    if logo and not args.no_logo_check and not logo_ok(logo):
+        print(f"WARNING: logo not reachable at {logo}. The document has no logo.")
+        logo = ""
+    elif not logo:
+        print("WARNING: brand file has no logo_url. The document has no logo.")
+    Path(args.out).write_text(Renderer(brand, logo).document(content))
+    print(f"wrote {args.out} ({Path(args.out).stat().st_size} bytes), {len(content['datasets'])} dataset(s), logo: {'yes' if logo else 'no'}")
+
+
+if __name__ == "__main__":
+    main()
