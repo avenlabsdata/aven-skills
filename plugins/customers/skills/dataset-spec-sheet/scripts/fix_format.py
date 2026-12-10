@@ -1,0 +1,209 @@
+"""Find formatting in a Google Doc that differs from the brand, and write the Docs requests that correct it.
+
+    python3 fix_format.py doc.json --out fixes.json [--brand brand.json]
+
+`doc.json` is the result of the Docs `read_doc` tool, saved to a file. The script prints each difference
+and writes `fixes.json`: {"revisionId": ..., "requests": [...]}. Send the requests with `update_doc` and
+`writeControl.requiredRevisionId` set to that revision. The requests change fonts, sizes, colors, table
+fills, table borders and heading spacing. They never change text.
+
+The script does not add a page header and does not change text, column widths or the logo.
+Exit code 0 when the format is correct, 2 when there are differences. Standard library only.
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+SKILL = Path(__file__).resolve().parent.parent
+H3_SPACE = (14, 4)  # points above and below a block heading
+
+
+def rgb(hex_color):
+    return {k: round(int(hex_color[i:i + 2], 16) / 255, 3) for k, i in (("red", 1), ("green", 3), ("blue", 5))}
+
+
+def same_color(found, want):
+    found = found or {}
+    return all(abs(found.get(k, 0) - want[k]) < 0.02 for k in want)
+
+
+def color_of(style, key="foregroundColor"):
+    return (style.get(key) or {}).get("color", {}).get("rgbColor")
+
+
+class Doc:
+    def __init__(self, raw, brand):
+        content = raw.get("content", raw)
+        tab = content["tabs"][0]["documentTab"] if content.get("tabs") else content
+        self.revision = content.get("revisionId")
+        self.body = tab["body"]["content"]
+        self.headers = tab.get("headers") or {}
+        self.named = {s["namedStyleType"]: s.get("textStyle", {}) for s in tab.get("namedStyles", {}).get("styles", [])}
+        self.b = brand
+        self.requests, self.notes, self.clean_run = [], [], False
+        h1, h2, h3 = brand["heading_sizes_pt"]
+        body = {"font": brand["font"], "size": brand["body_size_pt"], "color": rgb(brand["text_color"])}
+        self.targets = {
+            "HEADING_1": {"font": brand["heading_font"], "size": h1, "color": rgb(brand["heading_color"])},
+            "HEADING_2": {"font": brand["heading_font"], "size": h2, "color": rgb(brand["dataset_heading_color"])},
+            "HEADING_3": {"font": brand["heading_font"], "size": h3, "color": rgb(brand["subheading_color"])},
+            "NORMAL_TEXT": body,
+        }
+        self.muted = rgb(brand["muted_color"])
+
+    def note(self, kind, where):
+        self.notes.append((kind, where))
+
+    # ---- text ----
+    def paragraph(self, el, in_header_row=False, label_cell=False):
+        """Compare one paragraph with its target. Add requests for the runs that differ."""
+        para = el["paragraph"]
+        kind = para.get("paragraphStyle", {}).get("namedStyleType", "NORMAL_TEXT")
+        target = self.targets.get(kind)
+        if not target:
+            return
+        if in_header_row or label_cell:
+            target = dict(target, color=rgb(self.b["table_header_text"]), bold=True)
+        text = "".join(r.get("textRun", {}).get("content", "") for r in para["elements"]).strip()
+        if not text:
+            return
+        for run in para["elements"]:
+            tr = run.get("textRun")
+            if not tr or not tr["content"].strip():
+                continue
+            style = {**self.named.get(kind, {}), **tr.get("textStyle", {})}
+            start, end = run["startIndex"], run["endIndex"]
+            want, fields = {}, []
+            font = (style.get("weightedFontFamily") or {}).get("fontFamily", "Arial")
+            muted = kind == "NORMAL_TEXT" and same_color(color_of(style), self.muted)  # the "Prepared for" line and table notes
+            if font != target["font"]:
+                want["weightedFontFamily"] = {"fontFamily": target["font"], "weight": (style.get("weightedFontFamily") or {}).get("weight", 400)}
+                fields.append("weightedFontFamily")
+            size = (style.get("fontSize") or {}).get("magnitude", 11)
+            if abs(size - target["size"]) > 0.3 and not muted:
+                want["fontSize"] = {"magnitude": target["size"], "unit": "PT"}
+                fields.append("fontSize")
+            if not style.get("link") and not muted and not same_color(color_of(style), target["color"]):
+                want["foregroundColor"] = {"color": {"rgbColor": target["color"]}}
+                fields.append("foregroundColor")
+            if target.get("bold") and not style.get("bold"):
+                want["bold"] = True
+                fields.append("bold")
+            if not fields:
+                self.clean_run = True  # a correct run is between the last request and the next one
+            if fields:
+                self.add_text(start, end, want, ",".join(fields))
+                self.note(f"{kind.replace('_', ' ').lower()} text: {', '.join(fields)}", text[:40])
+        if kind == "HEADING_3":
+            ps = para.get("paragraphStyle", {})
+            above, below = (ps.get("spaceAbove") or {}).get("magnitude"), (ps.get("spaceBelow") or {}).get("magnitude")
+            if (above, below) != H3_SPACE:
+                self.requests.append({"updateParagraphStyle": {
+                    "range": {"startIndex": el["startIndex"], "endIndex": el["endIndex"]},
+                    "paragraphStyle": {"spaceAbove": {"magnitude": H3_SPACE[0], "unit": "PT"}, "spaceBelow": {"magnitude": H3_SPACE[1], "unit": "PT"}},
+                    "fields": "spaceAbove,spaceBelow"}})
+                self.note("block heading: space above and below", text[:40])
+
+    def add_text(self, start, end, style, fields):
+        """Add a text style request. Join it with the request before it when the two touch and are the same."""
+        last = self.requests[-1].get("updateTextStyle") if self.requests else None
+        # runs in cells that are side by side have 1 to 3 positions between them (the cell and row marks)
+        near = last and 0 <= start - last["range"]["endIndex"] <= 3 and not self.clean_run
+        self.clean_run = False
+        if near and last["fields"] == fields and last["textStyle"] == style:
+            last["range"]["endIndex"] = end
+        else:
+            self.requests.append({"updateTextStyle": {"range": {"startIndex": start, "endIndex": end}, "textStyle": style, "fields": fields}})
+
+    # ---- tables ----
+    def table(self, el):
+        t, start = el["table"], el["startIndex"]
+        rows = t["tableRows"]
+        first = rows[0]
+        runs = [r["textRun"] for c in first["tableCells"] for p in c["content"] if "paragraph" in p
+                for r in p["paragraph"]["elements"] if r.get("textRun", {}).get("content", "").strip()]
+        has_header = bool(first.get("tableRowStyle", {}).get("tableHeader")) or (
+            t["columns"] > 2 and runs and all(r.get("textStyle", {}).get("bold") for r in runs))
+        facts = not has_header and t["columns"] == 2
+        where = (runs[0]["content"].strip() if runs else "table")[:30]
+
+        def cell_range(row, col, row_span, col_span):
+            return {"tableCellLocation": {"tableStartLocation": {"index": start}, "rowIndex": row, "columnIndex": col},
+                    "rowSpan": row_span, "columnSpan": col_span}
+
+        def fill(cells, hex_color, area, label):
+            want = rgb(hex_color)
+            if any(not same_color(color_of(c.get("tableCellStyle", {}), "backgroundColor"), want) for c in cells):
+                self.requests.append({"updateTableCellStyle": {"tableRange": area, "tableCellStyle": {"backgroundColor": {"color": {"rgbColor": want}}},
+                                                               "fields": "backgroundColor"}})
+                self.note(label, where)
+
+        if has_header:
+            fill(first["tableCells"], self.b["table_header_fill"], cell_range(0, 0, 1, t["columns"]), "table header row: fill")
+        if facts:
+            fill([r["tableCells"][0] for r in rows], self.b["facts_label_fill"], cell_range(0, 0, t["rows"], 1), "label column: fill")
+
+        line = {"width": {"magnitude": 0.75, "unit": "PT"}, "dashStyle": "SOLID", "color": {"color": {"rgbColor": rgb(self.b["table_border_color"])}}}
+        none = {"width": {"magnitude": 0, "unit": "PT"}, "dashStyle": "SOLID", "color": {"color": {"rgbColor": rgb("#ffffff")}}}
+        cells = [c for r in rows for c in r["tableCells"]]
+        width = lambda c, side: (c.get("tableCellStyle", {}).get(side) or {}).get("width", {}).get("magnitude", 0) or 0
+        # Docs keeps the line between two rows as the top border of the lower row, so only the first row can have a wrong top border
+        sides = any(width(c, side) > 0 for c in cells for side in ("borderLeft", "borderRight")) or any(width(c, "borderTop") > 0 for c in first["tableCells"])
+        if sides:
+            self.requests.append({"updateTableCellStyle": {"tableStartLocation": {"index": start},
+                                                           "tableCellStyle": {"borderLeft": none, "borderRight": none, "borderTop": none, "borderBottom": line},
+                                                           "fields": "borderLeft,borderRight,borderTop,borderBottom"}})
+            self.note("table: borders at the sides or the top", where)
+        if has_header and (sides or any(not same_color(color_of(c.get("tableCellStyle", {}).get("borderBottom") or {}, "color"), rgb(self.b["table_header_rule"]))
+                                        for c in first["tableCells"])):
+            rule = {"width": {"magnitude": 1.5, "unit": "PT"}, "dashStyle": "SOLID", "color": {"color": {"rgbColor": rgb(self.b["table_header_rule"])}}}
+            self.requests.append({"updateTableCellStyle": {"tableRange": cell_range(0, 0, 1, t["columns"]), "tableCellStyle": {"borderBottom": rule},
+                                                           "fields": "borderBottom"}})
+            if not sides:
+                self.note("table header row: rule below", where)
+
+        for r, row in enumerate(rows):
+            for c, cell in enumerate(row["tableCells"]):
+                for p in cell["content"]:
+                    if "paragraph" in p:
+                        self.paragraph(p, in_header_row=has_header and r == 0, label_cell=facts and c == 0)
+
+    def run(self):
+        for el in self.body:
+            if "paragraph" in el:
+                self.paragraph(el)
+            elif "table" in el:
+                self.table(el)
+        header_text = " ".join(r.get("textRun", {}).get("content", "") for h in self.headers.values() for e in h.get("content", [])
+                               for p in ([e] if "paragraph" in e else [c2 for row in e.get("table", {}).get("tableRows", []) for c in row["tableCells"] for c2 in c["content"]])
+                               for r in p.get("paragraph", {}).get("elements", []))
+        if self.b["header_text"] not in header_text:
+            self.notes.append(("NOT CORRECTED: the page header does not have the confidential text. Add it by hand, or with step 8 of SKILL.md if the doc has no header", ""))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("doc", help="result of the Docs read_doc tool, saved to a file")
+    ap.add_argument("--out", required=True, help="JSON file to write with the revision and the requests")
+    ap.add_argument("--brand", default=str(SKILL / "brand.json"))
+    ap.add_argument("--limit", type=int, default=40, help="most requests to write in one file (default 40). Read the doc again and run again for the rest.")
+    args = ap.parse_args()
+    doc = Doc(json.loads(Path(args.doc).read_text()), json.loads(Path(args.brand).read_text()))
+    doc.run()
+    counts = {}
+    for kind, where in doc.notes:
+        counts.setdefault(kind, []).append(where)
+    for kind, places in counts.items():
+        example = f" (for example: {places[0]})" if places[0] else ""
+        print(f"{len(places):3} x {kind}{example}")
+    batch = doc.requests[:args.limit]
+    Path(args.out).write_text(json.dumps({"revisionId": doc.revision, "requests": batch}, indent=1))
+    print(f"{len(batch)} of {len(doc.requests)} request(s) written to {args.out}. Revision: {doc.revision}")
+    if len(batch) < len(doc.requests):
+        print("Send these, read the doc again, and run the script again for the rest.")
+    sys.exit(2 if doc.notes else 0)
+
+
+if __name__ == "__main__":
+    main()

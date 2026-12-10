@@ -7,7 +7,8 @@ description: Create an Aven Labs branded Google Doc that describes one or more d
 
 - **Owner:** the skill maintainer. Set the name in the PR.
 - **Writes to:** Google Drive. The skill creates one new Google Doc in the
-  user's Drive. It changes no other file, bucket or database.
+  user's Drive. A review corrects the format of the doc that the user
+  names. The skill changes no other file, bucket or database.
 
 The skill holds the layout, the brand and the list of fields. It holds no
 dataset facts. Numbers and specs change, so the facts come from the user
@@ -114,10 +115,13 @@ spec sheet. The doc can come from this skill or from a person.
 1. Read the doc with the Drive `read_file_content` tool. Save the text
    to a file.
 2. Do the two parts of [references/review.md](references/review.md).
-3. Report the findings in the order that `review.md` gives. Do not edit
-   the doc. Edit it only when the user says which findings to correct.
-
-The review is read-only.
+3. Correct the format. See "Format" in `review.md`. This step changes
+   fonts, colors, table fills, borders and heading spacing in the doc.
+   It never changes text. Skip it when the user asks for a review with
+   no changes.
+4. Report the findings in the order that `review.md` gives, and say what
+   format you corrected. Do not change text or numbers in the doc.
+   Change them only when the user says which findings to correct.
 
 ## Files
 
@@ -125,6 +129,8 @@ The review is read-only.
   brand file. It validates the content first. Standard library only.
 - `scripts/review_doc.py`: checks table math, repeated labels, partner
   names and internal references, in a content file or in the text of a doc.
+- `scripts/fix_format.py`: compares the format of a doc with
+  `brand.json` and writes the Docs requests that correct it.
 - `references/review.md`: the review procedure and the checklist for
   contradictions.
 - `brand.json`: company name, logo URL, font and colors. Change the look

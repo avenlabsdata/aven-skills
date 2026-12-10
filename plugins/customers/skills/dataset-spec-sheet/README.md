@@ -51,6 +51,12 @@ contradictions between sections, numbers with no source, details that
 identify a partner. Add a check to the script when a review misses an
 error that a script can find.
 
+`scripts/fix_format.py` corrects format that was changed by hand. It
+reads the `read_doc` result and compares it with `brand.json`. Docs
+keeps whole point sizes only, so the sizes in `brand.json` are whole
+numbers. A size of 10.5 came back from Docs as 10 and the script
+reported each paragraph.
+
 ## Tests
 
     python3 tests/dataset-spec-sheet/run_tests.py

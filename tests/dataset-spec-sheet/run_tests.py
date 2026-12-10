@@ -192,5 +192,64 @@ code, log = review(None, DRIVE_MD, *NOW)
 expect("review: reads the Markdown of a Google Doc", code == 1 and "Available Hours: column 'Camera-hours': rows add to 45,800, the total row says 58,300" in log
        and "Court-hours" not in log, log)
 
+# --- format fix script ---
+FIX = [sys.executable, str(SKILL / "scripts/fix_format.py")]
+
+
+def color(hex_color):
+    return {"color": {"rgbColor": {k: int(hex_color[i:i + 2], 16) / 255 for k, i in (("red", 1), ("green", 3), ("blue", 5))}}}
+
+
+def run_of(text, start, font, size, hex_color, **more):
+    return {"startIndex": start, "endIndex": start + len(text), "textRun": {"content": text, "textStyle": {
+        "weightedFontFamily": {"fontFamily": font, "weight": 400}, "fontSize": {"magnitude": size, "unit": "PT"}, "foregroundColor": color(hex_color), **more}}}
+
+
+def para(kind, text, start, font, size, hex_color, **style):
+    return {"startIndex": start, "endIndex": start + len(text), "paragraph": {"elements": [run_of(text, start, font, size, hex_color)],
+                                                                             "paragraphStyle": {"namedStyleType": kind, **style}}}
+
+
+def doc_json(heading_color, header_fill, body_font, side_border):
+    """A small read_doc result: a dataset heading, a block heading, a table with a header row, a paragraph, and a page header."""
+    pt = lambda n: {"magnitude": n, "unit": "PT"}
+    def cell(text, start, fill, bold):
+        style = {"backgroundColor": color(fill) if fill else {}, "borderLeft": {"width": pt(side_border)}}
+        if bold:  # a header cell has the heavy rule below it
+            style["borderBottom"] = {"width": pt(1.5), "color": color(brand["table_header_rule"])}
+        return {"startIndex": start - 1, "content": [{"startIndex": start, "endIndex": start + len(text), "paragraph": {
+            "elements": [run_of(text, start, "Arial", 10, brand["table_header_text"] if bold else brand["text_color"], bold=bold)],
+            "paragraphStyle": {"namedStyleType": "NORMAL_TEXT"}}}], "tableCellStyle": style}
+    table = {"startIndex": 40, "table": {"rows": 2, "columns": 3, "tableRows": [
+        {"tableRowStyle": {"tableHeader": True}, "tableCells": [cell("Spec\n", 43, header_fill, True), cell("One\n", 49, header_fill, True), cell("Two\n", 54, header_fill, True)]},
+        {"tableCells": [cell("Rate\n", 60, None, False), cell("30\n", 66, None, False), cell("60\n", 70, None, False)]}]}}
+    body = [para("HEADING_2", "1. Dataset\n", 1, brand["heading_font"], 15, heading_color),
+            para("HEADING_3", "Technical Specs\n", 20, brand["heading_font"], 11, brand["subheading_color"], spaceAbove=pt(14), spaceBelow=pt(4)),
+            table, para("NORMAL_TEXT", "Body text.\n", 80, body_font, 10, brand["text_color"])]
+    header = {"h1": {"content": [para("NORMAL_TEXT", brand["header_text"] + "\n", 0, brand["heading_font"], 10, brand["muted_color"])]}}
+    return {"content": {"revisionId": "rev-1", "tabs": [{"documentTab": {"body": {"content": body}, "headers": header, "namedStyles": {"styles": []}}}]}}
+
+
+def fix(doc):
+    src, out = TMP / "doc.json", TMP / "fixes.json"
+    src.write_text(json.dumps(doc))
+    r = subprocess.run(FIX + [str(src), "--out", str(out)], capture_output=True, text=True)
+    return r.returncode, r.stdout + r.stderr, json.loads(out.read_text())
+
+
+code, log, fixes = fix(doc_json(brand["dataset_heading_color"], brand["table_header_fill"], brand["font"], 0))
+expect("format: a correct doc needs no change", code == 0 and fixes["requests"] == [] and fixes["revisionId"] == "rev-1", log)
+code, log, fixes = fix(doc_json("#000000", "#111827", "Comic Sans MS", 1))
+kinds = sorted({next(iter(r)) for r in fixes["requests"]})
+expect("format: finds the changed heading, fill, font and borders", code == 2 and "heading 2 text: foregroundColor" in log and "table header row: fill" in log
+       and "normal text text: weightedFontFamily" in log and "borders at the sides" in log, log)
+expect("format: requests change style only", kinds == ["updateTableCellStyle", "updateTextStyle"], str(kinds))
+heading = next(r["updateTextStyle"] for r in fixes["requests"] if "updateTextStyle" in r and r["updateTextStyle"]["range"]["startIndex"] == 1)
+expect("format: heading goes back to the brand color", heading["fields"] == "foregroundColor" and abs(heading["textStyle"]["foregroundColor"]["color"]["rgbColor"]["blue"] - 0.373) < 0.01, str(heading))
+no_header = doc_json(brand["dataset_heading_color"], brand["table_header_fill"], brand["font"], 0)
+no_header["content"]["tabs"][0]["documentTab"]["headers"] = {}
+code, log, fixes = fix(no_header)
+expect("format: says when the page header is missing", code == 2 and "NOT CORRECTED: the page header" in log and fixes["requests"] == [], log)
+
 print(f"\n{len(fails)} failure(s)")
 sys.exit(1 if fails else 0)

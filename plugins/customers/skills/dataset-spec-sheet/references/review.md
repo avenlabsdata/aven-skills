@@ -100,6 +100,36 @@ check each item below.
 - Each Technical Specs block has a Samples row.
 - No heading is used two times for different content.
 
+## Format
+
+People edit a spec sheet by hand, and the format moves away from the
+standard. Correct it. This part needs the Google Docs connector.
+
+1. Read the doc with the Docs `read_doc` tool. Save the result to a file.
+2. Run:
+
+       python3 $SK/scripts/fix_format.py doc.json --out fixes.json
+
+   The script prints each difference from `brand.json`: fonts, sizes,
+   text colors, table header fills, label column fills, table borders,
+   and the space around block headings.
+3. If there are requests, send the `requests` of `fixes.json` with
+   `update_doc`. Set `writeControl.requiredRevisionId` to the
+   `revisionId` in the file. If the doc changed after the read, Docs
+   rejects the call. Then read the doc again and run the script again.
+4. Run the script again on a new read. Stop when it writes 0 requests.
+   The script writes 40 requests at most in one file.
+
+The script does not correct these. Tell the user:
+
+- A page header that is missing or has no confidential text.
+- Column widths, page margins and the logo.
+- A table that a person made with no header row. The script cannot
+  know which row is the header.
+
+Do not correct the format of a doc that this skill did not make, unless
+the user asks. The script changes each heading and each table in it.
+
 ## A second reader
 
 When a subagent is available, give Part 2 to a subagent. Give it the
