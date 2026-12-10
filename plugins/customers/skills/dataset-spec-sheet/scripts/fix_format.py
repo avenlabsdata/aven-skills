@@ -5,9 +5,13 @@
 `doc.json` is the result of the Docs `read_doc` tool, saved to a file. The script prints each difference
 and writes `fixes.json`: {"revisionId": ..., "requests": [...]}. Send the requests with `update_doc` and
 `writeControl.requiredRevisionId` set to that revision. The requests change fonts, sizes, colors, table
-fills, table borders and heading spacing. They never change text.
+fills, table borders, heading spacing, the left and right page margins and the width of each table.
+They never change text. A table keeps the proportions of its columns.
 
-The script does not add a page header and does not change text, column widths or the logo.
+Run the script on a new doc too. The Drive converter does not set the page margins or the weight of
+the labels in a facts table.
+
+The script does not add a page header and does not change text or the logo.
 Exit code 0 when the format is correct, 2 when there are differences. Standard library only.
 """
 import argparse
@@ -38,6 +42,8 @@ class Doc:
         tab = content["tabs"][0]["documentTab"] if content.get("tabs") else content
         self.revision = content.get("revisionId")
         self.body = tab["body"]["content"]
+        self.page = tab.get("documentStyle") or {}
+        self.tab_id = (content["tabs"][0].get("tabProperties") or {}).get("tabId") if content.get("tabs") else None
         self.headers = tab.get("headers") or {}
         self.named = {s["namedStyleType"]: s.get("textStyle", {}) for s in tab.get("namedStyles", {}).get("styles", [])}
         self.b = brand
@@ -45,9 +51,9 @@ class Doc:
         h1, h2, h3 = brand["heading_sizes_pt"]
         body = {"font": brand["font"], "size": brand["body_size_pt"], "color": rgb(brand["text_color"])}
         self.targets = {
-            "HEADING_1": {"font": brand["heading_font"], "size": h1, "color": rgb(brand["heading_color"])},
-            "HEADING_2": {"font": brand["heading_font"], "size": h2, "color": rgb(brand["dataset_heading_color"])},
-            "HEADING_3": {"font": brand["heading_font"], "size": h3, "color": rgb(brand["subheading_color"])},
+            "HEADING_1": {"font": brand["heading_font"], "size": h1, "color": rgb(brand["heading_color"]), "bold": True},
+            "HEADING_2": {"font": brand["heading_font"], "size": h2, "color": rgb(brand["dataset_heading_color"]), "bold": True},
+            "HEADING_3": {"font": brand["heading_font"], "size": h3, "color": rgb(brand["subheading_color"]), "bold": True},
             "NORMAL_TEXT": body,
         }
         self.muted = rgb(brand["muted_color"])
@@ -63,8 +69,10 @@ class Doc:
         target = self.targets.get(kind)
         if not target:
             return
-        if in_header_row or label_cell:
-            target = dict(target, color=rgb(self.b["table_header_text"]), bold=True)
+        if in_header_row:
+            target = dict(target, color=rgb(self.b["table_header_text"]), size=self.b["table_header_size_pt"], bold=True)
+        elif label_cell:
+            target = dict(target, color=rgb(self.b["facts_label_text"]), bold=False, weight=500)
         text = "".join(r.get("textRun", {}).get("content", "") for r in para["elements"]).strip()
         if not text:
             return
@@ -87,9 +95,14 @@ class Doc:
             if not style.get("link") and not muted and not same_color(color_of(style), target["color"]):
                 want["foregroundColor"] = {"color": {"rgbColor": target["color"]}}
                 fields.append("foregroundColor")
-            if target.get("bold") and not style.get("bold"):
-                want["bold"] = True
+            if "bold" in target and bool(style.get("bold")) != target["bold"]:
+                want["bold"] = target["bold"]
                 fields.append("bold")
+            weight = target.get("weight")
+            if weight and "weightedFontFamily" not in want and (style.get("weightedFontFamily") or {}).get("weight") != weight:
+                fields.append("weightedFontFamily")
+            if weight and "weightedFontFamily" in fields:
+                want["weightedFontFamily"] = {"fontFamily": target["font"], "weight": weight}
             if not fields:
                 self.clean_run = True  # a correct run is between the last request and the next one
             if fields:
@@ -134,7 +147,9 @@ class Doc:
 
         def fill(cells, hex_color, area, label):
             want = rgb(hex_color)
-            if any(not same_color(color_of(c.get("tableCellStyle", {}), "backgroundColor"), want) for c in cells):
+            found = [color_of(c.get("tableCellStyle", {}), "backgroundColor") for c in cells]
+            # a cell with no fill is the same as a white cell
+            if any(not same_color(f, want) and not (f is None and hex_color.lower() == "#ffffff") for f in found):
                 self.requests.append({"updateTableCellStyle": {"tableRange": area, "tableCellStyle": {"backgroundColor": {"color": {"rgbColor": want}}},
                                                                "fields": "backgroundColor"}})
                 self.note(label, where)
@@ -143,6 +158,8 @@ class Doc:
             fill(first["tableCells"], self.b["table_header_fill"], cell_range(0, 0, 1, t["columns"]), "table header row: fill")
         if facts:
             fill([r["tableCells"][0] for r in rows], self.b["facts_label_fill"], cell_range(0, 0, t["rows"], 1), "label column: fill")
+
+        self.table_width(t, start, where)
 
         line = {"width": {"magnitude": 0.75, "unit": "PT"}, "dashStyle": "SOLID", "color": {"color": {"rgbColor": rgb(self.b["table_border_color"])}}}
         none = {"width": {"magnitude": 0, "unit": "PT"}, "dashStyle": "SOLID", "color": {"color": {"rgbColor": rgb("#ffffff")}}}
@@ -169,7 +186,39 @@ class Doc:
                     if "paragraph" in p:
                         self.paragraph(p, in_header_row=has_header and r == 0, label_cell=facts and c == 0)
 
+    def margins(self):
+        """Set the left and right page margins. Return the width between them, or None when the doc gives no page size."""
+        want = self.b["page_margin_pt"]
+        page_width = ((self.page.get("pageSize") or {}).get("width") or {}).get("magnitude")
+        if not page_width:
+            return None
+        found = [(self.page.get(side) or {}).get("magnitude", 0) for side in ("marginLeft", "marginRight")]
+        if any(abs(f - want) > 0.5 for f in found):
+            margin = {"magnitude": want, "unit": "PT"}
+            request = {"documentStyle": {"marginLeft": margin, "marginRight": margin}, "fields": "marginLeft,marginRight"}
+            if self.tab_id:
+                request["tabId"] = self.tab_id
+            self.requests.append({"updateDocumentStyle": request})
+            self.note("page: left and right margins", f"{found[0]:g} pt")
+        return page_width - 2 * want
+
+    def table_width(self, t, start, where):
+        """Make the table as wide as the text area. The columns keep their proportions."""
+        widths = [(c.get("width") or {}).get("magnitude") for c in t.get("tableStyle", {}).get("tableColumnProperties", [])]
+        if not self.text_width or not widths or not all(widths) or abs(sum(widths) - self.text_width) <= 1:
+            return
+        scale = self.text_width / sum(widths)
+        groups = {}
+        for i, w in enumerate(widths):
+            groups.setdefault(round(w * scale, 2), []).append(i)
+        for width, columns in groups.items():
+            self.requests.append({"updateTableColumnProperties": {
+                "tableStartLocation": {"index": start}, "columnIndices": columns,
+                "tableColumnProperties": {"width": {"magnitude": width, "unit": "PT"}, "widthType": "FIXED_WIDTH"}, "fields": "width,widthType"}})
+        self.note("table: width", where)
+
     def run(self):
+        self.text_width = self.margins()
         for el in self.body:
             if "paragraph" in el:
                 self.paragraph(el)

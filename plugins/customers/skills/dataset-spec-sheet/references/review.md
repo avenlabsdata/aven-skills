@@ -112,7 +112,8 @@ standard. Correct it. This part needs the Google Docs connector.
 
    The script prints each difference from `brand.json`: fonts, sizes,
    text colors, table header fills, label column fills, table borders,
-   and the space around block headings.
+   the space around block headings, the left and right page margins,
+   and the width of each table.
 3. If there are requests, send the `requests` of `fixes.json` with
    `update_doc`. Set `writeControl.requiredRevisionId` to the
    `revisionId` in the file. If the doc changed after the read, Docs
@@ -123,7 +124,9 @@ standard. Correct it. This part needs the Google Docs connector.
 The script does not correct these. Tell the user:
 
 - A page header that is missing or has no confidential text.
-- Column widths, page margins and the logo.
+- The proportions of the columns in a table, and the logo.
+- Column names that are not in capitals. The script does not change
+  text.
 - A table that a person made with no header row. The script cannot
   know which row is the header.
 

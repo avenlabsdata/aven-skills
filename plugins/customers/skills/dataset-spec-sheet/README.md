@@ -17,12 +17,13 @@ Edit `brand.json`. The script reads it on each run.
 | `logo_url` | Public URL of the logo. Empty means no logo. |
 | `logo_width_px`, `logo_height_px` | Size of the logo in the page header. Keep the ratio of the image. |
 | `font`, `body_size_pt` | Body font. Use a font that Google Docs has. |
+| `page_margin_pt` | Left and right page margins. `fix_format.py` sets them, because the Drive converter ignores margins. |
 | `heading_font`, `heading_sizes_pt` | Heading font, and the sizes of the title, dataset and block headings. |
 | `text_color`, `muted_color` | Body text, and the gray of the header text and the "Prepared for" line. |
 | `heading_color`, `dataset_heading_color`, `subheading_color` | Colors of the title, the dataset headings and the block headings. |
-| `table_header_fill`, `table_header_text`, `table_header_rule` | Header row: fill, text, and the rule below it. |
+| `table_header_fill`, `table_header_text`, `table_header_size_pt`, `table_header_rule` | Header row: fill, text color, text size, and the rule below it. The builder writes the column names in capitals. |
 | `table_border_color` | The rule between rows. Tables have no side borders. |
-| `facts_label_fill` | Fill of the label column in a facts table. |
+| `facts_label_fill`, `facts_label_text`, `facts_label_width_pct` | Label column of a facts table: fill, text color, and width as a share of the table. The labels have weight 500, which `fix_format.py` sets. |
 | `header_text`, `header_size_pt`, `header_margin_pt` | Text at the left of the page header, its size, and the distance of the header from the top of the page. The logo is at the right. Claude adds the header after Drive creates the doc (step 8 of `SKILL.md`). |
 | `footer` | One line at the end of the doc. Empty means no footer. |
 

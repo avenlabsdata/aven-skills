@@ -101,10 +101,20 @@ Do not use it for these:
 
    The positions in the file are correct only for a header that is new
    and empty. Do not use the file on a doc that has a header.
-9. **Check the doc.** Read it back. Check that every dataset, table and
+9. **Complete the format.** Drive does not set the page margins or the
+   weight of the labels. Read the doc with `read_doc`, save the result,
+   and run:
+
+       python3 $SK/scripts/fix_format.py doc.json --out fixes.json
+
+   Send the `requests` of `fixes.json` with `update_doc` and
+   `writeControl.requiredRevisionId` set to the `revisionId` in the
+   file. The requests set the margins, make each table as wide as the
+   text area, and set the label weight.
+10. **Check the doc.** Read it back. Check that every dataset, table and
    number in the content file is in the doc, and that the header
    has the text and the logo on each page.
-10. **Give the user the link.** List the fields marked "To be confirmed".
+11. **Give the user the link.** List the fields marked "To be confirmed".
    Do not share the doc with anyone. The user shares it.
 
 ## Review
@@ -116,7 +126,8 @@ spec sheet. The doc can come from this skill or from a person.
    to a file.
 2. Do the two parts of [references/review.md](references/review.md).
 3. Correct the format. See "Format" in `review.md`. This step changes
-   fonts, colors, table fills, borders and heading spacing in the doc.
+   fonts, colors, table fills, borders, heading spacing, page margins
+   and table widths in the doc.
    It never changes text. Skip it when the user asks for a review with
    no changes.
 4. Report the findings in the order that `review.md` gives, and say what

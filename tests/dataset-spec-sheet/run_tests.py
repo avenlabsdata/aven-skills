@@ -44,7 +44,8 @@ brand = json.loads((SKILL / "brand.json").read_text())
 expect("example builds", code == 0 and page, log)
 expect("title and customer line", "Aven Labs Dataset Spec Sheet</h1>" in page and "Prepared for Customer A, December 2026" in page)
 expect("datasets are numbered", "<h2>1. Multicam studio video</h2>" in page and "<h2>2. Handheld gripper manipulation</h2>" in page)
-expect("brand colors, and no logo in the body", "<img" not in page and brand["table_header_fill"] in page)
+expect("brand colors, and no logo in the body", "<img" not in page and brand["dataset_heading_color"] in page)
+expect("column names are in capitals", "<th>AVAILABLE VOLUME</th>" in page and "<th>Available volume</th>" not in page)
 header = json.loads((TMP / "sheet.html.header.json").read_text())
 kinds = [next(iter(r)) for r in header]
 expect("header requests: table, logo, text", kinds[:3] == ["insertTable", "insertInlineImage", "insertText"]
@@ -206,11 +207,11 @@ def run_of(text, start, font, size, hex_color, **more):
 
 
 def para(kind, text, start, font, size, hex_color, **style):
-    return {"startIndex": start, "endIndex": start + len(text), "paragraph": {"elements": [run_of(text, start, font, size, hex_color)],
+    return {"startIndex": start, "endIndex": start + len(text), "paragraph": {"elements": [run_of(text, start, font, size, hex_color, bold=kind != "NORMAL_TEXT")],
                                                                              "paragraphStyle": {"namedStyleType": kind, **style}}}
 
 
-def doc_json(heading_color, header_fill, body_font, side_border):
+def doc_json(heading_color, header_fill, body_font, side_border, margin=None):
     """A small read_doc result: a dataset heading, a block heading, a table with a header row, a paragraph, and a page header."""
     pt = lambda n: {"magnitude": n, "unit": "PT"}
     def cell(text, start, fill, bold):
@@ -218,16 +219,19 @@ def doc_json(heading_color, header_fill, body_font, side_border):
         if bold:  # a header cell has the heavy rule below it
             style["borderBottom"] = {"width": pt(1.5), "color": color(brand["table_header_rule"])}
         return {"startIndex": start - 1, "content": [{"startIndex": start, "endIndex": start + len(text), "paragraph": {
-            "elements": [run_of(text, start, "Arial", 10, brand["table_header_text"] if bold else brand["text_color"], bold=bold)],
+            "elements": [run_of(text, start, brand["font"], brand["table_header_size_pt"] if bold else 10, brand["table_header_text"] if bold else brand["text_color"], bold=bold)],
             "paragraphStyle": {"namedStyleType": "NORMAL_TEXT"}}}], "tableCellStyle": style}
-    table = {"startIndex": 40, "table": {"rows": 2, "columns": 3, "tableRows": [
+    margin = brand["page_margin_pt"] if margin is None else margin
+    text_width = 612 - 2 * margin
+    page = {"pageSize": {"width": pt(612)}, "marginLeft": pt(margin), "marginRight": pt(margin)}
+    table = {"startIndex": 40, "table": {"rows": 2, "columns": 3, "tableStyle": {"tableColumnProperties": [{"width": pt(text_width / 3)}] * 3}, "tableRows": [
         {"tableRowStyle": {"tableHeader": True}, "tableCells": [cell("Spec\n", 43, header_fill, True), cell("One\n", 49, header_fill, True), cell("Two\n", 54, header_fill, True)]},
         {"tableCells": [cell("Rate\n", 60, None, False), cell("30\n", 66, None, False), cell("60\n", 70, None, False)]}]}}
     body = [para("HEADING_2", "1. Dataset\n", 1, brand["heading_font"], 15, heading_color),
             para("HEADING_3", "Technical Specs\n", 20, brand["heading_font"], 11, brand["subheading_color"], spaceAbove=pt(14), spaceBelow=pt(4)),
             table, para("NORMAL_TEXT", "Body text.\n", 80, body_font, 10, brand["text_color"])]
     header = {"h1": {"content": [para("NORMAL_TEXT", brand["header_text"] + "\n", 0, brand["heading_font"], 10, brand["muted_color"])]}}
-    return {"content": {"revisionId": "rev-1", "tabs": [{"documentTab": {"body": {"content": body}, "headers": header, "namedStyles": {"styles": []}}}]}}
+    return {"content": {"revisionId": "rev-1", "tabs": [{"documentTab": {"body": {"content": body}, "headers": header, "documentStyle": page, "namedStyles": {"styles": []}}}]}}
 
 
 def fix(doc):
@@ -246,6 +250,11 @@ expect("format: finds the changed heading, fill, font and borders", code == 2 an
 expect("format: requests change style only", kinds == ["updateTableCellStyle", "updateTextStyle"], str(kinds))
 heading = next(r["updateTextStyle"] for r in fixes["requests"] if "updateTextStyle" in r and r["updateTextStyle"]["range"]["startIndex"] == 1)
 expect("format: heading goes back to the brand color", heading["fields"] == "foregroundColor" and abs(heading["textStyle"]["foregroundColor"]["color"]["rgbColor"]["blue"] - 0.373) < 0.01, str(heading))
+code, log, fixes = fix(doc_json(brand["dataset_heading_color"], brand["table_header_fill"], brand["font"], 0, margin=72))
+margins = [r for r in fixes["requests"] if "updateDocumentStyle" in r]
+columns = [r["updateTableColumnProperties"] for r in fixes["requests"] if "updateTableColumnProperties" in r]
+expect("format: sets the page margins and makes the table as wide as the text area", code == 2 and len(margins) == 1 and len(columns) == 1
+       and columns[0]["columnIndices"] == [0, 1, 2] and abs(columns[0]["tableColumnProperties"]["width"]["magnitude"] - (612 - 2 * brand["page_margin_pt"]) / 3) < 0.01, log)
 no_header = doc_json(brand["dataset_heading_color"], brand["table_header_fill"], brand["font"], 0)
 no_header["content"]["tabs"][0]["documentTab"]["headers"] = {}
 code, log, fixes = fix(no_header)

@@ -134,9 +134,11 @@ class Renderer:
                 f"h3{{font-family:'{b['heading_font']}';color:{b['subheading_color']};font-size:{h3}pt;margin-top:14pt;margin-bottom:4pt}}"
                 f"table{{border-collapse:collapse;width:100%}}"
                 f"td{{{cell};color:{b['text_color']}}}"
+                # header row: small gray capitals above a rule. The capitals come from table(), not from CSS.
+                # The Drive converter ignores page margins and font weight 500. fix_format.py sets them in the doc.
                 f"th{{{cell};border-bottom:1.5pt solid {b['table_header_rule']};text-align:left;font-weight:bold;"
-                f"background-color:{b['table_header_fill']};color:{b['table_header_text']}}}"
-                f"td.k{{width:25%;font-weight:bold;color:{b['table_header_text']};background-color:{b['facts_label_fill']}}}"
+                f"font-size:{b['table_header_size_pt']}pt;background-color:{b['table_header_fill']};color:{b['table_header_text']}}}"
+                f"td.k{{width:{b['facts_label_width_pct']}%;color:{b['facts_label_text']};background-color:{b['facts_label_fill']}}}"
                 f"p.m{{color:{b['muted_color']};margin-bottom:12pt}}"
                 f"p.n{{color:{b['muted_color']};font-size:{b['body_size_pt'] - 1}pt;margin-top:6pt}}")
 
@@ -145,7 +147,7 @@ class Renderer:
         return "".join(f"{tag}{inline(t)}</p>" for t in ([value] if isinstance(value, str) else value))
 
     def table(self, columns, rows):
-        head = "".join(f"<th>{inline(c)}</th>" for c in columns)
+        head = "".join(f"<th>{inline(str(c).upper())}</th>" for c in columns)
         body = "".join(self.row(row, len(columns)) for row in rows)
         return f"<table><tr>{head}</tr>{body}</table>"
 
