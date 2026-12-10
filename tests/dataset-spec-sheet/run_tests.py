@@ -172,6 +172,9 @@ code, log = review(leaky, None, "--forbid", str(names))
 expect("review: partner name, bucket path and review word", code == 1 and "partner name 'Northwind Media'" in log and "bucket path: s3://internal-raw/northwind/" in log
        and "internal review word" in log, log)
 
+schema = edited(lambda c: c["datasets"][1]["blocks"].append({"type": "table", "title": "Delivery File Structure", "columns": ["Path", "Contents"], "rows": [["manifest.parquet", "One row per episode"]]}))
+code, log = review(schema)
+expect("review: heading for a delivery schema", "the heading 'Delivery File Structure' is for a delivery schema" in log, log)
 claim = edited(lambda c: c["datasets"][0]["blocks"][0].update(note="Hours are measured on the files we hold today."))
 code, log = review(claim, None, "--forbid", str(names))
 expect("review: claim about how a number was obtained", "claim about how a number was obtained: Hours are measured on the files we hold today" in log, log)

@@ -37,8 +37,7 @@ a `note` (text after).
 
 - Write a link as `[label](https://...)`. A bare URL also becomes a link.
 - Write bold as `**text**`.
-- Do not use angle brackets for a variable part of a path. Write
-  `episodes/[episode_id]/`. The script treats `<...>` as a placeholder.
+- Do not use angle brackets. The script treats `<...>` as a placeholder.
 - Every value must have text. For an unknown value write "To be
   confirmed", or remove the row.
 

@@ -197,10 +197,15 @@ def summary_checks(content):
     return []
 
 
+SCHEMA_RE = re.compile(r"\b(?:file structure|folder structure|directory structure|schema|manifest|file layout)\b", re.IGNORECASE)
+
+
 def heading_checks(headings):
-    """The same heading two times in one dataset is usually a copy error."""
+    """The same heading two times in one dataset is usually a copy error. A spec sheet has no delivery schema."""
     out, seen = [], set()
     for scope, title in headings:
+        if SCHEMA_RE.search(title):
+            out.append(("REVIEW", f"the heading '{title}' is for a delivery schema. A spec sheet has descriptions and technical specs only"))
         key = (scope, title.strip().lower())
         if key in seen:
             out.append(("REVIEW", f"the heading '{title}' is used two times{' in ' + scope if scope else ''}"))

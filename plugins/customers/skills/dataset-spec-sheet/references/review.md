@@ -25,6 +25,8 @@ The script checks these:
 - Partner names from the `--forbid` file.
 - Bucket paths, email addresses, internal links, local paths, and words
   from internal reviews.
+- Headings for a delivery schema ("Delivery File Structure", "Schema",
+  "Manifest"). A spec sheet does not show the layout of a delivery.
 - Claims about how a number was obtained ("measured on the files we
   hold", "a reported figure").
 - The number of open values ("To be confirmed").

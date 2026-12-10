@@ -23,10 +23,19 @@ Use the block titles below as written. Use the block type in parentheses
    task or environment. Title it "Breakdown of <dimension> across hours".
 5. **Available Metadata** (`list`). The fields delivered with each file.
    Put optional services under an "On request:" item.
-6. **Delivery File Structure** (`table`, columns Path and Contents).
-   Include it when the layout is known. One row per file or folder.
-7. **Availability and Delivery Timing** (`text`). Where we deliver, the
+6. **Availability and Delivery Timing** (`text`). Where we deliver, the
    lead time, and if samples are available.
+
+## Delivery schema to leave out
+
+A spec sheet holds descriptions and technical specs. It does not show
+how a delivery is laid out. Leave these out:
+
+- A file or folder structure, and paths of files in a delivery.
+- A manifest layout, column lists and JSON keys.
+
+The delivery schema goes in the README of the delivery (see
+`stage-delivery`).
 
 ## Claims to leave out
 
@@ -110,4 +119,4 @@ Use one column per device or robot.
 
 For a data type that is not above, keep the "Every dataset" blocks. For
 Technical Specs, list what a customer needs to load and check the files:
-format, size or resolution, rate, units, and structure.
+format, size or resolution, rate and units.

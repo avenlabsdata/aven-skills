@@ -69,16 +69,6 @@
             ["Gripper opening", "In meters, every frame", "To be confirmed"],
             ["Samples", "Available upon request"]
           ]
-        },
-        {
-          "type": "table",
-          "title": "Delivery File Structure",
-          "columns": ["Path", "Contents"],
-          "rows": [
-            ["manifest.parquet", "One row per episode: task, duration, cameras, and every file with its size and SHA-256 checksum"],
-            ["episodes/[episode_id]/episode.json", "Task name, duration, capture start and end time in UTC"],
-            ["episodes/[episode_id]/videos/head.mp4", "One H.264 video per camera, as captured"]
-          ]
         }
       ]
     }
