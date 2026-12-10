@@ -12,7 +12,9 @@ For a content file:
 For a Google Doc that exists: read it with the Drive `read_file_content`
 tool, save the text to a file, then:
 
-    python3 $SK/scripts/review_doc.py --markdown doc.md --forbid partners.txt --customer "Customer A"
+    python3 $SK/scripts/review_doc.py --markdown doc.md --forbid partners.txt --customer "Customer A" --title "<title of the doc>"
+
+Always give `--title` for a Google Doc. The Drive tools return the title.
 
 The script checks these:
 
@@ -21,6 +23,9 @@ The script checks these:
 - Shares in a column that must add to 100%.
 - Unit price times volume against the total price in the same row.
 - Summary rows against the dataset headings.
+- The doc title against the standard:
+  `[<Customer>] Aven Labs Dataset Spec Sheet - <Month YYYY>`, with the
+  same customer and date as the "Prepared for" line.
 - A row label or a heading that is used two times.
 - Partner names from the `--forbid` file.
 - Bucket paths, email addresses, internal links, local paths, and words

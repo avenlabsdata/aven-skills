@@ -173,6 +173,12 @@ code, log = review(leaky, None, "--forbid", str(names))
 expect("review: partner name, bucket path and review word", code == 1 and "partner name 'Northwind Media'" in log and "bucket path: s3://internal-raw/northwind/" in log
        and "internal review word" in log, log)
 
+code, log = review(EXAMPLE, None, "--title", "[Customer A] Aven Labs Dataset Spec Sheet - December 2026")
+expect("review: standard doc title passes", "doc title" not in log, log)
+code, log = review(EXAMPLE, None, "--title", "Customer A dataset descriptions")
+expect("review: doc title does not follow the standard", "does not follow the standard: [<Customer>] Aven Labs Dataset Spec Sheet - <Month YYYY>" in log, log)
+code, log = review(EXAMPLE, None, "--title", "[Customer B] Aven Labs Dataset Spec Sheet - November 2026")
+expect("review: doc title has another customer and date", code == 1 and "the doc title is for 'Customer B'" in log and "the date 'November 2026'" in log, log)
 schema = edited(lambda c: c["datasets"][1]["blocks"].append({"type": "table", "title": "Delivery File Structure", "columns": ["Path", "Contents"], "rows": [["manifest.parquet", "One row per episode"]]}))
 code, log = review(schema)
 expect("review: heading for a delivery schema", "the heading 'Delivery File Structure' is for a delivery schema" in log, log)

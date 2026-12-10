@@ -240,6 +240,21 @@ def customer_checks(customer, when, text, expected, others, today):
     return out
 
 
+def title_checks(title, brand, customer, when):
+    """The title of the Google Doc: "[<Customer>] <Company> Dataset Spec Sheet - <Month YYYY>"."""
+    name = brand["default_title"].format(company=brand["company"])
+    pattern = brand["doc_title"].format(customer="<Customer>", title=name, date="<Month YYYY>")
+    m = re.fullmatch(r"\[(.+)\] " + re.escape(name) + r" - ([A-Za-z]+ \d{4})", title.strip())
+    if not m:
+        return [("REVIEW", f"the doc title '{title}' does not follow the standard: {pattern}")]
+    out = []
+    if customer and m.group(1).strip().lower() != customer.strip().lower():
+        out.append(("ERROR", f"the doc title is for '{m.group(1)}', but the doc is prepared for '{customer}'"))
+    if when and m.group(2).lower() != when.strip().lower():
+        out.append(("REVIEW", f"the doc title has the date '{m.group(2)}', but the doc has '{when}'"))
+    return out
+
+
 def text_checks(text, forbidden):
     out = []
     for name in forbidden:
@@ -264,6 +279,8 @@ def main():
     ap.add_argument("--forbid", help="file with one partner name per line")
     ap.add_argument("--customer", help="the customer that the doc is for")
     ap.add_argument("--other-customers", help="file with one customer name per line; a name that is not this customer is an error")
+    ap.add_argument("--title", help="the title of the Google Doc, to check against the standard title")
+    ap.add_argument("--brand", default=str(Path(__file__).resolve().parent.parent / "brand.json"))
     ap.add_argument("--today", help="YYYY-MM, for tests (default: this month)")
     args = ap.parse_args()
     if bool(args.content) == bool(args.markdown):
@@ -299,6 +316,8 @@ def main():
     others = [line.strip() for line in Path(args.other_customers).read_text().splitlines() if line.strip()] if args.other_customers else []
     today = datetime.date.fromisoformat(args.today + "-01") if args.today else datetime.date.today()
     findings += customer_checks(customer, when or "", text, args.customer, others, today)
+    if args.title:
+        findings += title_checks(args.title, json.loads(Path(args.brand).read_text()), customer, when)
     forbidden = []
     if args.forbid:
         forbidden = [line.strip() for line in Path(args.forbid).read_text().splitlines() if line.strip()]

@@ -89,7 +89,10 @@ Do not use it for these:
    doc only after the user agrees. The doc goes to a customer.
 7. **Create the doc.** Call the Drive `create_file` tool with
    `contentMimeType: "text/html"` and the HTML as `textContent`. Title:
-   `[<Customer>] Aven Labs Dataset Spec Sheet - <Month Year>`.
+   `[<Customer>] Aven Labs Dataset Spec Sheet - <Month YYYY>`. This is
+   the standard title. Use the customer and the date of the content
+   file, for example `[Customer A] Aven Labs Dataset Spec Sheet -
+   December 2026`.
 8. **Add the page header.** The header has the confidential text at
    the left and the logo at the right. The HTML cannot make a page
    header. Use the Docs `update_doc` tool on the new doc, in two calls:

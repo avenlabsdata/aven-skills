@@ -14,6 +14,7 @@ Edit `brand.json`. The script reads it on each run.
 |---|---|
 | `company` | Name in the default title. |
 | `default_title` | Title when the content file has none. |
+| `doc_title` | Standard title of the Google Doc. The review checks a doc title against it. |
 | `logo_url` | Public URL of the logo. Empty means no logo. |
 | `logo_width_px`, `logo_height_px` | Size of the logo in the page header. Keep the ratio of the image. |
 | `font`, `body_size_pt` | Body font. Use a font that Google Docs has. |
