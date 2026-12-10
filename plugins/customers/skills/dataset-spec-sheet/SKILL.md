@@ -95,7 +95,7 @@ Do not use it for these:
           {"updateParagraphStyle": {"range": {"segmentId": ID, "startIndex": 0, "endIndex": N},
             "paragraphStyle": {"alignment": "END"}, "fields": "alignment"}},
           {"updateDocumentStyle": {"tabId": "t.0",
-            "documentStyle": {"marginHeader": {"magnitude": 50, "unit": "PT"}},
+            "documentStyle": {"marginHeader": {"magnitude": 42, "unit": "PT"}},
             "fields": "marginHeader"}}]
 
      Take `HEADING_FONT` and `MUTED_COLOR` from `brand.json`. Write the
