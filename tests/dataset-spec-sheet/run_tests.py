@@ -44,7 +44,14 @@ brand = json.loads((SKILL / "brand.json").read_text())
 expect("example builds", code == 0 and page, log)
 expect("title and customer line", "Aven Labs Dataset Spec Sheet</h1>" in page and "Prepared for Customer A, December 2026" in page)
 expect("datasets are numbered", "<h2>1. Multicam studio video</h2>" in page and "<h2>2. Handheld gripper manipulation</h2>" in page)
-expect("logo and brand colors", brand["logo_url"] in page and brand["table_header_fill"] in page)
+expect("brand colors, and no logo in the body", "<img" not in page and brand["table_header_fill"] in page)
+header = json.loads((TMP / "sheet.html.header.json").read_text())
+kinds = [next(iter(r)) for r in header]
+expect("header requests: table, logo, text", kinds[:3] == ["insertTable", "insertInlineImage", "insertText"]
+       and header[1]["insertInlineImage"]["uri"] == brand["logo_url"] and header[2]["insertText"]["text"] == brand["header_text"], str(kinds))
+n = len(brand["header_text"])
+expect("header requests: positions follow the text length", header[3]["updateTextStyle"]["range"]["endIndex"] == 4 + n
+       and header[4]["updateParagraphStyle"]["range"] == {"segmentId": "HEADER_ID", "startIndex": 6 + n, "endIndex": 8 + n}, str(header[4]))
 expect("facts label cell", '<td class="k">Frame rate</td><td>25 fps, constant</td>' in page)
 expect("markdown link", '<a href="https://samples.example.com/multicam-studio/">Sample viewer</a>' in page)
 expect("samples row spans the device columns", '<tr><td>Samples</td><td colspan="2">Available upon request</td></tr>' in page)
@@ -85,7 +92,9 @@ expect("name inside a word passes", code == 0, log)
 plain = TMP / "brand.json"
 plain.write_text(json.dumps(dict(brand, logo_url="")))
 code, log, page = build(EXAMPLE, "--brand", str(plain))
-expect("no logo url builds without logo", code == 0 and "<img" not in page and "no logo" in log, log)
+header = json.loads((TMP / "sheet.html.header.json").read_text())
+expect("no logo url: header has the text and no image", code == 0 and "no logo" in log
+       and not any("insertInlineImage" in r for r in header) and any("insertText" in r for r in header), log)
 
 # --- review script ---
 REVIEW = [sys.executable, str(SKILL / "scripts/review_doc.py")]
@@ -143,6 +152,10 @@ leaky = edited(lambda c: c["datasets"][0].update(description="Programs from Nort
 code, log = review(leaky, None, "--forbid", str(names))
 expect("review: partner name, bucket path and review word", code == 1 and "partner name 'Northwind Media'" in log and "bucket path: s3://internal-raw/northwind/" in log
        and "internal review word" in log, log)
+
+claim = edited(lambda c: c["datasets"][0]["blocks"][0].update(note="Hours are measured on the files we hold today."))
+code, log = review(claim, None, "--forbid", str(names))
+expect("review: claim about how a number was obtained", "claim about how a number was obtained: Hours are measured on the files we hold today" in log, log)
 
 # the Markdown that Drive returns: escapes, bold marks, an empty first row, a numbered heading
 DRIVE_MD = """# Spec Sheet

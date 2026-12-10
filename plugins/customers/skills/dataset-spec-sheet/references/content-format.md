@@ -58,7 +58,6 @@ The script writes nothing and exits with code 1 when it finds:
 Run the script on the example to see the exact HTML. The form is:
 
     <html><head><style>...brand rules...</style></head><body>
-    <p><img src="LOGO_URL" width="W" height="H"></p>
     <h1>Title</h1>
     <p class="m">Prepared for Customer, Month Year</p>
     <h2>1. Dataset name</h2>
@@ -69,4 +68,5 @@ Run the script on the example to see the exact HTML. The form is:
     <ul><li>Item</li></ul>
     </body></html>
 
-Take the style rules and the logo URL from `brand.json`.
+Take the style rules from `brand.json`. The logo is not in the HTML. It
+goes in the page header (step 8 of `SKILL.md`).

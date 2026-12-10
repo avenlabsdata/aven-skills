@@ -25,6 +25,7 @@ PRICE_RE = re.compile(r"\$\s*([\d,]+(?:\.\d+)?)\s*/\s*([A-Za-z][A-Za-z -]*)")
 MONEY_RE = re.compile(r"\$\s*([\d,]+(?:\.\d+)?)")
 TIME_RE = re.compile(r"\b(?:weeks?|wks?|days?|months?|signature)\b", re.IGNORECASE)
 OPEN_RE = re.compile(r"to be confirmed|to be determined|\bTBC\b|\bTBD\b", re.IGNORECASE)
+CLAIM_RE = re.compile(r"\b(?:(?:is|are|were|was) measured|measured (?:on|by|from)|reported figures?|files we hold|reviewed to date|in progress with)\b", re.IGNORECASE)
 INTERNAL = [
     (r"s3://[^\s)]+", "bucket path"),
     (r"[\w.+-]+@[\w-]+\.[\w.-]+", "email address"),
@@ -207,6 +208,9 @@ def text_checks(text, forbidden):
         hits = re.findall(rf"(?<![A-Za-z0-9]){re.escape(name)}(?![A-Za-z0-9])", text, re.IGNORECASE)
         if hits:
             out.append(("ERROR", f"partner name '{name}' is in the text ({len(hits)} time(s))"))
+    for sentence in re.split(r'[.|\n"]', text):  # one sentence at a time: a pattern over the full text is slow on long lines
+        if len(sentence) < 500 and CLAIM_RE.search(sentence):
+            out.append(("REVIEW", f"claim about how a number was obtained: {sentence.strip()}"))
     for pattern, kind in INTERNAL:
         for hit in sorted(set(re.findall(pattern, text, re.IGNORECASE))):
             if "samples." in hit or "example.com" in hit:
@@ -233,7 +237,7 @@ def main():
         findings += heading_checks([(d.get("name", ""), b["title"]) for d in content.get("datasets") or []
                                     for b in d.get("blocks") or [] if b.get("title")])
     else:
-        text = clean(Path(args.markdown).read_text())
+        text = clean(re.sub(r"data:image/[^)\s]+", "", Path(args.markdown).read_text()))  # an image in the doc comes as a long data URI
         tables = list(tables_from_markdown(Path(args.markdown).read_text()))
         scope, headings = "", []
         for line in Path(args.markdown).read_text().splitlines():

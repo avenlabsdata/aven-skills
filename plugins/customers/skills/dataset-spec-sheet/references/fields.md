@@ -15,7 +15,8 @@ Use the block titles below as written. Use the block type in parentheses
 2. **Available Hours** (`table`). One row per source, sport, device or tier.
    - Volume now, with the unit: hours, camera-hours, episodes, files.
    - Growth rate, if the dataset grows.
-   - A note that says which numbers are measured and which are reported.
+   - No note about how the numbers were measured. See "Claims to leave
+     out".
 3. **Technical Specs** (`facts` for one variant, `table` for many
    variants with one column per variant). Fields are in the sections below.
 4. **Breakdown** (`table`, optional). Share of hours by genre, language,
@@ -26,6 +27,18 @@ Use the block titles below as written. Use the block type in parentheses
    Include it when the layout is known. One row per file or folder.
 7. **Availability and Delivery Timing** (`text`). Where we deliver, the
    lead time, and if samples are available.
+
+## Claims to leave out
+
+A spec sheet states what the dataset is. It does not say how we know.
+Leave these out of every description, note and cell:
+
+- "measured", "reported", "verified", "audited", "confirmed by us".
+- "on the files we hold today", "on the sample reviewed to date".
+- The size of the sample that we checked.
+- What a partner told us, and what is in progress with a partner.
+
+When a value is not sure, write "To be confirmed". Do not explain why.
 
 ## Summary table
 

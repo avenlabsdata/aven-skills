@@ -25,6 +25,8 @@ The script checks these:
 - Partner names from the `--forbid` file.
 - Bucket paths, email addresses, internal links, local paths, and words
   from internal reviews.
+- Claims about how a number was obtained ("measured on the files we
+  hold", "a reported figure").
 - The number of open values ("To be confirmed").
 
 `ERROR` is wrong math or a partner name. Correct it. `REVIEW` needs a
@@ -64,9 +66,9 @@ check each item below.
 
 - Each number has a source that the user gave. Mark each number that
   has none.
-- The text says which numbers are measured and which are reported.
-- A number from a small sample is not written as a fact about the full
-  dataset.
+- The doc does not say how we got a number: no "measured", "reported",
+  "on the files we hold", "on the sample reviewed". Tell the user about
+  a number that comes from a small sample. Do not write it in the doc.
 
 **What a customer must not see**
 

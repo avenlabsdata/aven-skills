@@ -51,8 +51,11 @@ Do not use it for these:
    - Never write a number or spec that has no source. Never estimate.
    - If a value is not known, write "To be confirmed" or remove the row.
      Tell the user which fields are open.
-   - Say if a number is measured or reported. Example: "Specs are measured
-     on the sample (40 episodes). Total volume is a reported figure."
+   - Do not write how we got a number. Do not write "measured",
+     "reported", "on the files we hold", "on the sample reviewed", or
+     the size of a sample. The doc states the dataset. It does not
+     describe our checks. Tell the user, not the doc, which numbers are
+     measured and which come from a partner.
    - Give a range and a share when a value changes across the dataset.
    - Never name a partner or a source company. Write "Partner 1",
      "Partner 2". Describe the source by type and region.
@@ -71,8 +74,9 @@ Do not use it for these:
      from the partner list the user points to. Do not store that file in
      the skill folder or in Drive.
    - The script also stops on an empty value or a placeholder.
-   - If the script says the logo is not reachable, tell the user. The doc
-     has no logo until the logo file is on the `main` branch.
+   - The script also writes `sheet.html.header.json` for step 8.
+   - If the script says the logo is not reachable, tell the user. The
+     header has no logo until the logo file is on the `main` branch.
    - With no shell: write the same HTML by hand. Copy the `<style>` block
      and the element pattern from the example in `content-format.md`.
 5. **Review the content.** Do the two parts of
@@ -85,30 +89,20 @@ Do not use it for these:
 7. **Create the doc.** Call the Drive `create_file` tool with
    `contentMimeType: "text/html"` and the HTML as `textContent`. Title:
    `[<Customer>] Aven Labs Dataset Spec Sheet - <Month Year>`.
-8. **Add the page header.** The HTML cannot make a page header. Use the
-   Docs `update_doc` tool on the new doc, in two calls:
+8. **Add the page header.** The header has the confidential text at
+   the left and the logo at the right. The HTML cannot make a page
+   header. Use the Docs `update_doc` tool on the new doc, in two calls:
    - Call 1: `[{"createHeader": {"type": "DEFAULT"}}]`. The reply gives
      a `headerId`.
-   - Call 2, with that id as `segmentId` and `header_text` from
-     `brand.json` as the text (`N` is its length):
+   - Call 2: the requests in `sheet.html.header.json`, which the script
+     wrote in step 4. Replace each `HEADER_ID` with the `headerId`.
+     Send the requests as one call, in the order of the file.
 
-         [{"insertText": {"location": {"segmentId": ID, "index": 0}, "text": TEXT}},
-          {"updateTextStyle": {"range": {"segmentId": ID, "startIndex": 0, "endIndex": N},
-            "textStyle": {"fontSize": {"magnitude": 10, "unit": "PT"},
-              "weightedFontFamily": {"fontFamily": HEADING_FONT, "weight": 500},
-              "foregroundColor": {"color": {"rgbColor": MUTED_COLOR}}},
-            "fields": "fontSize,weightedFontFamily,foregroundColor"}},
-          {"updateParagraphStyle": {"range": {"segmentId": ID, "startIndex": 0, "endIndex": N},
-            "paragraphStyle": {"alignment": "END"}, "fields": "alignment"}},
-          {"updateDocumentStyle": {"tabId": "t.0",
-            "documentStyle": {"marginHeader": {"magnitude": 38, "unit": "PT"}},
-            "fields": "marginHeader"}}]
-
-     Take `HEADING_FONT` and `MUTED_COLOR` from `brand.json`. Write the
-     color as red, green and blue values from 0 to 1.
+   The positions in the file are correct only for a header that is new
+   and empty. Do not use the file on a doc that has a header.
 9. **Check the doc.** Read it back. Check that every dataset, table and
-   number in the content file is in the doc, that the logo shows, and
-   that the header is on each page.
+   number in the content file is in the doc, and that the header
+   has the text and the logo on each page.
 10. **Give the user the link.** List the fields marked "To be confirmed".
    Do not share the doc with anyone. The user shares it.
 

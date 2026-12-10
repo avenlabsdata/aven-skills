@@ -2,6 +2,9 @@
 
     python3 build_doc.py content.json --out sheet.html [--brand brand.json] [--forbid names.txt] [--no-logo-check]
 
+It writes two files: the HTML of the document body, and `<out>.header.json` with the Docs requests
+for the page header (confidential text at the left, logo at the right).
+
 The content file holds the facts. This script holds the layout and the brand. Upload the HTML with the
 Drive connector (`contentMimeType: text/html`); Drive converts it to a Google Doc.
 
@@ -127,7 +130,7 @@ class Renderer:
         # One rule per element. The Drive converter drops the font of a grouped selector such as "h1,h2,h3".
         return (f"p{{{body}}}li{{{body}}}"
                 f"h1{{{head};font-size:{h1}pt;margin-bottom:2pt}}"
-                f"h2{{{head};font-size:{h2}pt;margin-top:22pt}}"
+                f"h2{{font-family:'{b['heading_font']}';color:{b['dataset_heading_color']};font-size:{h2}pt;margin-top:22pt}}"
                 f"h3{{font-family:'{b['heading_font']}';color:{b['subheading_color']};font-size:{h3}pt;margin-top:14pt;margin-bottom:4pt}}"
                 f"table{{border-collapse:collapse;width:100%}}"
                 f"td{{{cell};color:{b['text_color']}}}"
@@ -185,8 +188,6 @@ class Renderer:
         b = self.b
         title = content.get("title") or b["default_title"].format(company=b["company"])
         out = [f"<html><head><style>{self.css()}</style></head><body>"]
-        if self.logo:
-            out.append(f'<p><img src="{html.escape(self.logo)}" width="{b["logo_width_px"]}" height="{b["logo_height_px"]}"></p>')
         out.append(f"<h1>{inline(title)}</h1>")
         out.append(f'<p class="m">Prepared for {inline(content["customer"])}, {inline(content["date"])}</p>')
         if content.get("summary"):
@@ -203,6 +204,50 @@ class Renderer:
         return "".join(out)
 
 
+def header_requests(brand, logo):
+    """Return the Docs requests that fill a new, empty page header: text at the left, logo at the right.
+
+    The positions are fixed for a header that `createHeader` just made: the table starts at 1, the
+    paragraph of the left cell is at 4 and the paragraph of the right cell is at 6. HEADER_ID is the
+    id from the `createHeader` reply.
+    """
+    seg, text = "HEADER_ID", brand["header_text"]
+    n = len(text.encode("utf-16-le")) // 2
+    rgb = lambda h: {k: round(int(h[i:i + 2], 16) / 255, 3) for k, i in (("red", 1), ("green", 3), ("blue", 5))}
+    none = {"width": {"magnitude": 0, "unit": "PT"}, "dashStyle": "SOLID", "color": {"color": {"rgbColor": rgb("#ffffff")}}}
+    zero = {"magnitude": 0, "unit": "PT"}
+    tiny = {"textStyle": {"fontSize": {"magnitude": 1, "unit": "PT"}}, "fields": "fontSize"}
+    image = int(bool(logo))
+    out = [{"insertTable": {"rows": 1, "columns": 2, "location": {"segmentId": seg, "index": 0}}}]
+    if logo:
+        size = {"width": {"magnitude": brand["logo_width_px"] * 0.75, "unit": "PT"}, "height": {"magnitude": brand["logo_height_px"] * 0.75, "unit": "PT"}}
+        out.append({"insertInlineImage": {"uri": logo, "objectSize": size, "location": {"segmentId": seg, "index": 6}}})
+    out += [
+        {"insertText": {"location": {"segmentId": seg, "index": 4}, "text": text}},
+        {"updateTextStyle": {"range": {"segmentId": seg, "startIndex": 4, "endIndex": 4 + n},
+                             "textStyle": {"fontSize": {"magnitude": brand["header_size_pt"], "unit": "PT"},
+                                           "weightedFontFamily": {"fontFamily": brand["heading_font"], "weight": 500},
+                                           "foregroundColor": {"color": {"rgbColor": rgb(brand["muted_color"])}}},
+                             "fields": "fontSize,weightedFontFamily,foregroundColor"}},
+        {"updateParagraphStyle": {"range": {"segmentId": seg, "startIndex": 6 + n, "endIndex": 7 + n + image},
+                                  "paragraphStyle": {"alignment": "END"}, "fields": "alignment"}},
+        {"updateTableCellStyle": {"tableStartLocation": {"segmentId": seg, "index": 1},
+                                  "tableCellStyle": {"contentAlignment": "MIDDLE", "borderTop": none, "borderBottom": none, "borderLeft": none,
+                                                     "borderRight": none, "paddingLeft": zero, "paddingRight": zero},
+                                  "fields": "contentAlignment,borderTop,borderBottom,borderLeft,borderRight,paddingLeft,paddingRight"}},
+        # the text is at the top of its cell, in line with the top of the logo
+        {"updateTableCellStyle": {"tableRange": {"tableCellLocation": {"tableStartLocation": {"segmentId": seg, "index": 1}, "rowIndex": 0, "columnIndex": 0},
+                                                 "rowSpan": 1, "columnSpan": 1},
+                                  "tableCellStyle": {"contentAlignment": "TOP"}, "fields": "contentAlignment"}},
+        # the empty paragraphs before and after the table
+        {"updateTextStyle": {"range": {"segmentId": seg, "startIndex": 0, "endIndex": 1}, **tiny}},
+        {"updateTextStyle": {"range": {"segmentId": seg, "startIndex": 8 + n + image, "endIndex": 9 + n + image}, **tiny}},
+        {"updateDocumentStyle": {"tabId": "t.0", "documentStyle": {"marginHeader": {"magnitude": brand["header_margin_pt"], "unit": "PT"}},
+                                 "fields": "marginHeader"}},
+    ]
+    return out
+
+
 def logo_ok(url):
     """Return True when the logo URL answers with an image."""
     try:
@@ -217,6 +262,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("content", help="JSON content file (see references/content-format.md)")
     ap.add_argument("--out", required=True, help="HTML file to write")
+    ap.add_argument("--header-out", help="JSON file to write with the Docs requests for the page header (default: <out>.header.json)")
     ap.add_argument("--brand", default=str(SKILL / "brand.json"), help="brand file (default: the one in the skill)")
     ap.add_argument("--forbid", help="file with one forbidden name per line, for example partner names")
     ap.add_argument("--no-logo-check", action="store_true", help="do not test that the logo URL is reachable")
@@ -235,11 +281,14 @@ def main():
 
     logo = brand.get("logo_url") or ""
     if logo and not args.no_logo_check and not logo_ok(logo):
-        print(f"WARNING: logo not reachable at {logo}. The document has no logo.")
+        print(f"WARNING: logo not reachable at {logo}. The header has no logo.")
         logo = ""
     elif not logo:
-        print("WARNING: brand file has no logo_url. The document has no logo.")
+        print("WARNING: brand file has no logo_url. The header has no logo.")
     Path(args.out).write_text(Renderer(brand, logo).document(content))
+    header = Path(args.header_out or args.out + ".header.json")
+    header.write_text(json.dumps(header_requests(brand, logo), indent=1))
+    print(f"wrote {header}: the requests for the page header")
     print(f"wrote {args.out} ({Path(args.out).stat().st_size} bytes), {len(content['datasets'])} dataset(s), logo: {'yes' if logo else 'no'}")
 
 

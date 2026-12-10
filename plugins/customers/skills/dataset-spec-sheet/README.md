@@ -15,14 +15,15 @@ Edit `brand.json`. The script reads it on each run.
 | `company` | Name in the default title. |
 | `default_title` | Title when the content file has none. |
 | `logo_url` | Public URL of the logo. Empty means no logo. |
-| `logo_width_px`, `logo_height_px` | Size of the logo in the doc. Keep the ratio of the image. |
+| `logo_width_px`, `logo_height_px` | Size of the logo in the page header. Keep the ratio of the image. |
 | `font`, `body_size_pt` | Body font. Use a font that Google Docs has. |
 | `heading_font`, `heading_sizes_pt` | Heading font, and the sizes of the title, dataset and block headings. |
-| `text_color`, `muted_color`, `heading_color`, `subheading_color` | Text colors. |
+| `text_color`, `muted_color` | Body text, and the gray of the header text and the "Prepared for" line. |
+| `heading_color`, `dataset_heading_color`, `subheading_color` | Colors of the title, the dataset headings and the block headings. |
 | `table_header_fill`, `table_header_text`, `table_header_rule` | Header row: fill, text, and the rule below it. |
 | `table_border_color` | The rule between rows. Tables have no side borders. |
 | `facts_label_fill` | Fill of the label column in a facts table. |
-| `header_text` | Text of the page header, at the right of each page. Claude adds it after Drive creates the doc (step 7 of `SKILL.md`). |
+| `header_text`, `header_size_pt`, `header_margin_pt` | Text at the left of the page header, its size, and the distance of the header from the top of the page. The logo is at the right. Claude adds the header after Drive creates the doc (step 8 of `SKILL.md`). |
 | `footer` | One line at the end of the doc. Empty means no footer. |
 
 Write one CSS rule per element in `build_doc.py`. The Drive converter
