@@ -84,7 +84,7 @@ class Doc:
             start, end = run["startIndex"], run["endIndex"]
             want, fields = {}, []
             font = (style.get("weightedFontFamily") or {}).get("fontFamily", "Arial")
-            muted = kind == "NORMAL_TEXT" and same_color(color_of(style), self.muted)  # the "Prepared for" line and table notes
+            muted = kind == "NORMAL_TEXT" and not (in_header_row or label_cell) and same_color(color_of(style), self.muted)  # the "Prepared for" line and table notes
             if font != target["font"]:
                 want["weightedFontFamily"] = {"fontFamily": target["font"], "weight": (style.get("weightedFontFamily") or {}).get("weight", 400)}
                 fields.append("weightedFontFamily")
