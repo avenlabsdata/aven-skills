@@ -76,12 +76,28 @@ BAD = {
     "specs facts without samples": lambda c: c["datasets"][0]["blocks"][1]["rows"].pop(),
     "specs table without samples": lambda c: c["datasets"][1]["blocks"][0]["rows"].pop(),
     "dataset without available metadata": lambda c: c["datasets"][1]["blocks"].pop(),
+    "dataset without data type": lambda c: c["datasets"][0].pop("data_type"),
+    "unknown data type": lambda c: c["datasets"][0].update(data_type="audio"),
+    "dataset without technical specs": lambda c: c["datasets"][1]["blocks"].pop(0),
+    "missing standard spec row": lambda c: c["datasets"][0]["blocks"][1]["rows"].pop(2),
+    "standard spec label with other words": lambda c: c["datasets"][0]["blocks"][1]["rows"][7].__setitem__(0, "FPS"),
+    "standard spec rows out of order": lambda c: c["datasets"][1]["blocks"][0]["rows"].insert(0, c["datasets"][1]["blocks"][0]["rows"].pop(2)),
+    "extra spec row before a standard row": lambda c: c["datasets"][1]["blocks"][0]["rows"].insert(1, ["Operator", "One", "One"]),
     "unknown block type": lambda c: c["datasets"][0]["blocks"][0].update(type="chart"),
     "missing customer": lambda c: c.pop("customer"),
 }
 for name, change in BAD.items():
     code, log, page = build(edited(change))
     expect(f"stops on {name}", code == 1 and not page and "problem(s)" in log, log)
+
+code, log, page = build(edited(lambda c: c["datasets"][0]["blocks"][1]["rows"].pop(2)))
+expect("names the missing standard row", "'Technical Specs' for data type 'multicam-video': the standard row 'Synchronization' is missing" in log, log)
+code, log, page = build(edited(lambda c: c["datasets"][0]["blocks"][1]["rows"][7].__setitem__(0, "frame  rate")))
+expect("names the label to correct", "write the label 'frame  rate' as 'Frame rate'" in log, log)
+code, log, page = build(edited(lambda c: c["datasets"][1]["blocks"][0]["rows"].insert(11, ["Operator ID", "Included", "Not included"])))
+expect("an extra spec row after the standard rows builds", code == 0 and "Operator ID" in page, log)
+code, log, page = build(edited(lambda c: (c["datasets"][0].update(data_type="other"), c["datasets"][0]["blocks"][1].update(rows=[["Sample rate", "48 kHz"], ["Samples", "Available upon request"]]))))
+expect("data type 'other' has no standard rows", code == 0 and "Sample rate" in page, log)
 
 # a forbidden name stops the build; a name inside another word does not
 names = TMP / "names.txt"
@@ -179,6 +195,10 @@ code, log = review(EXAMPLE, None, "--title", "Customer A dataset descriptions")
 expect("review: doc title does not follow the standard", "does not follow the standard: [<Customer>] Aven Labs Dataset Spec Sheet - <Month YYYY>" in log, log)
 code, log = review(EXAMPLE, None, "--title", "[Customer B] Aven Labs Dataset Spec Sheet - November 2026")
 expect("review: doc title has another customer and date", code == 1 and "the doc title is for 'Customer B'" in log and "the date 'November 2026'" in log, log)
+code, log = review(edited(lambda c: c["datasets"][1]["blocks"][0]["rows"].insert(11, ["Operator ID", "Included", "Not included"])))
+expect("review: lists a spec row that is not in the standard", code == 0 and "the row 'Operator ID' is not in the standard rows for 'handheld-gripper'" in log, log)
+code, log = review(edited(lambda c: c["datasets"][0]["blocks"][1]["rows"].pop(2)))
+expect("review: missing standard spec row is an error", code == 1 and "the standard row 'Synchronization' is missing" in log, log)
 schema = edited(lambda c: c["datasets"][1]["blocks"].append({"type": "table", "title": "Delivery File Structure", "columns": ["Path", "Contents"], "rows": [["manifest.parquet", "One row per episode"]]}))
 code, log = review(schema)
 expect("review: heading for a delivery schema", "the heading 'Delivery File Structure' is for a delivery schema" in log, log)
@@ -203,6 +223,26 @@ DRIVE_MD = """# Spec Sheet
 code, log = review(None, DRIVE_MD, *NOW)
 expect("review: reads the Markdown of a Google Doc", code == 1 and "Available Hours: column 'Camera-hours': rows add to 45,800, the total row says 58,300" in log
        and "Court-hours" not in log, log)
+
+SPECS_MD = """## Gripper data
+
+### Technical Specs
+
+| Spec | Device 1 | Device 2 |
+| :-- | :-- | :-- |
+| Cameras per episode | 3 | 6 |
+| Resolution | 1280 x 720 | 1280 x 720 |
+| Frame rate | 30 fps | 30 fps |
+| Typical episode length | 2 minutes | 4 minutes |
+| Gripper pose (6-DoF) | Every frame | Every frame |
+| Gripper opening | In meters | In meters |
+| IMU | Not included | Not included |
+| Operator ID | Included | Included |
+| Samples | Available upon request | |
+"""
+code, log = review(None, SPECS_MD, *NOW)
+expect("review: finds the data type of a Google Doc table and its missing rows", "data type 'handheld-gripper'" in log and "the standard row 'Video format' is missing" in log
+       and "the row 'Operator ID' is not in the standard rows" in log and "'Spec'" not in log, log)
 
 # --- format fix script ---
 FIX = [sys.executable, str(SKILL / "scripts/fix_format.py")]

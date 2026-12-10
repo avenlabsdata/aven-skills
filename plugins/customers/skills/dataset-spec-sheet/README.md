@@ -28,6 +28,11 @@ Edit `brand.json`. The script reads it on each run.
 | `header_text`, `header_size_pt`, `header_margin_pt` | Text at the left of the page header, its size, and the distance of the header from the top of the page. The logo is at the right. Claude adds the header after Drive creates the doc (step 8 of `SKILL.md`). |
 | `footer` | One line at the end of the doc. Empty means no footer. |
 
+`spec-rows.json` holds the standard rows of the Technical Specs table
+for each data type: the label and a guide for the value. The builder
+and the review read it through `scripts/spec_rows.py`. Change the rows
+or add a data type there, in a pull request.
+
 Write one CSS rule per element in `build_doc.py`. The Drive converter
 drops the font of a grouped selector such as `h1,h2,h3`. The second demo
 doc lost its heading font for this reason.

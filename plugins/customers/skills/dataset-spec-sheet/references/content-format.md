@@ -18,6 +18,7 @@ The content file is JSON. `scripts/build_doc.py` turns it into HTML.
 | Key | Required | What |
 |---|---|---|
 | `name` | yes | Heading. The script adds the number when there are two or more. |
+| `data_type` | yes | `video`, `multicam-video`, `handheld-gripper` or `other`. It selects the standard rows of the Technical Specs table. See `fields.md`. |
 | `description` | yes | One string, or a list of strings for more paragraphs. |
 | `blocks` | no | List of blocks, in order. |
 
@@ -51,6 +52,9 @@ The script writes nothing and exits with code 1 when it finds:
 - A row with the wrong number of cells.
 - A "Technical Specs" block with no "Samples" row.
 - A dataset with no "Available Metadata" block.
+- A dataset with no `data_type`, or with no "Technical Specs" block.
+- A "Technical Specs" block that does not have the standard rows of its
+  data type, in the standard order, with the standard labels.
 - A name from the `--forbid` file.
 
 ## HTML form, for a session with no shell

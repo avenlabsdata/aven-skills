@@ -11,6 +11,7 @@
   "datasets": [
     {
       "name": "Multicam studio video",
+      "data_type": "multicam-video",
       "description": "Studio programs from two broadcasters. Each program has 3 to 5 synchronized camera feeds and the directed program feed. The collection suits multi-view video understanding and cross-camera event analysis.",
       "blocks": [
         {
@@ -26,12 +27,21 @@
           "type": "facts",
           "title": "Technical Specs",
           "rows": [
-            ["Format", "1080p HEVC (H.265) MP4 transcodes of each feed. Original files on request."],
+            ["Cameras per scene", "3 to 5"],
+            ["Camera movement", "Static positions. Some cameras pan and zoom."],
+            ["Synchronization", "Shared timecode. The feeds are aligned to the frame."],
+            ["Program feed", "Included, with channel logo and lower thirds"],
+            ["Format", "1080p HEVC (H.265) MP4"],
+            ["Source files", "Transcodes of each feed. Original files on request."],
+            ["Aspect ratio", "16:9 landscape"],
             ["Frame rate", "25 fps, constant"],
             ["Interlacing", "No. Progressive on all files."],
-            ["Audio", "AAC, 48 kHz, stereo, original language. Some camera feeds are picture-only; audio is on the program feed."],
+            ["Bit depth and color", "8-bit SDR"],
+            ["Audio", "AAC, 48 kHz, stereo. Some camera feeds are picture-only; audio is on the program feed."],
+            ["Languages", "To be confirmed"],
             ["Dubbing", "No"],
             ["Burned-in subtitles and graphics", "Camera feeds: none. Program feed: channel logo and lower thirds."],
+            ["File length", "To be confirmed"],
             ["Samples", "[Sample viewer](https://samples.example.com/multicam-studio/)"]
           ]
         },
@@ -55,6 +65,7 @@
     },
     {
       "name": "Handheld gripper manipulation",
+      "data_type": "handheld-gripper",
       "description": "Recordings of household tasks made with handheld grippers. Each episode has head and wrist camera feeds and the pose of both grippers. The collection suits robot policy learning.",
       "blocks": [
         {
@@ -65,8 +76,14 @@
             ["Cameras per episode", "3 (1 head, 2 wrist)", "6 (2 head, 4 wrist)"],
             ["Resolution", "1280 x 720", "1408 x 1280 (head), 640 x 480 (wrist)"],
             ["Frame rate", "30 fps", "30 fps"],
+            ["Video format", "H.264 MP4", "H.264 MP4"],
+            ["Typical episode length", "2 minutes", "4 to 5 minutes"],
             ["Gripper pose (6-DoF)", "Every frame, with a validity flag", "Every frame"],
             ["Gripper opening", "In meters, every frame", "To be confirmed"],
+            ["Camera intrinsics", "Provided", "Provided"],
+            ["Camera-to-gripper transform", "Provided (design values)", "Provided (design values)"],
+            ["IMU", "Not included", "Not included"],
+            ["Camera synchronization", "Per-frame capture timestamps", "Hardware trigger"],
             ["Samples", "Available upon request"]
           ]
         },

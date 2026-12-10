@@ -18,6 +18,8 @@ import datetime
 import json
 import re
 import sys
+
+import spec_rows
 from pathlib import Path
 
 NUM_RE = re.compile(r"(?<![\w.])\$?(\d[\d,]*(?:\.\d+)?)")
@@ -255,6 +257,44 @@ def title_checks(title, brand, customer, when):
     return out
 
 
+def spec_checks_content(content):
+    """The Technical Specs rows of each dataset against the standard rows of its data type."""
+    out, templates = [], spec_rows.load()
+    for d, dataset in enumerate(content.get("datasets") or [], 1):
+        where, kind = f"dataset {d} ({dataset.get('name')}) / Technical Specs", dataset.get("data_type")
+        for block in dataset.get("blocks") or []:
+            if (block.get("title") or "").strip().lower() != "technical specs":
+                continue
+            if kind not in templates:
+                out.append(("REVIEW", f"{where}: data type '{kind}' has no standard rows. The rows were not checked"))
+                continue
+            problems, extras = spec_rows.check(kind, [row[0] for row in block.get("rows") or [] if row], templates)
+            out += [("ERROR", f"{where}: {p}") for p in problems]
+            out += [("REVIEW", f"{where}: the row '{e}' is not in the standard rows for '{kind}'") for e in extras]
+    return out
+
+
+def spec_checks_markdown(tables):
+    """The same check on the text of a Google Doc. The script finds the data type from the row labels."""
+    out, templates = [], spec_rows.load()
+    for where, columns, rows in tables:
+        if where.strip().lower() != "technical specs":
+            continue
+        labels = [columns[0]] + [row[0] for row in rows if row]  # a table with no header row has its first row in `columns`
+        kind = spec_rows.best_type(labels, templates)
+        if not kind:
+            out.append(("REVIEW", f"{where} (first row '{labels[0]}'): the rows fit no standard data type. The rows were not checked"))
+            continue
+        known = {spec_rows.key(row[0]) for row in templates[kind]["rows"]}
+        if spec_rows.key(labels[0]) not in known:
+            labels = labels[1:]  # the header row
+        problems, extras = spec_rows.check(kind, labels, templates)
+        name = f"{where} (data type '{kind}', first row '{labels[0]}')"
+        out += [("REVIEW", f"{name}: {p}") for p in problems]
+        out += [("REVIEW", f"{name}: the row '{e}' is not in the standard rows") for e in extras]
+    return out
+
+
 def text_checks(text, forbidden):
     out = []
     for name in forbidden:
@@ -291,7 +331,7 @@ def main():
         content = json.loads(Path(args.content).read_text())
         tables = list(tables_from_content(content))
         text = json.dumps(content, ensure_ascii=False)
-        findings += summary_checks(content)
+        findings += summary_checks(content) + spec_checks_content(content)
         findings += heading_checks([(d.get("name", ""), b["title"]) for d in content.get("datasets") or []
                                     for b in d.get("blocks") or [] if b.get("title")])
     else:
@@ -304,7 +344,7 @@ def main():
                 level, title = len(m.group(1)), clean(m.group(2))
                 scope = title if level <= 2 else scope
                 headings.append(("" if level <= 2 else scope, title))
-        findings += heading_checks(headings)
+        findings += heading_checks(headings) + spec_checks_markdown(tables)
     for where, columns, rows in tables:
         findings += column_checks(where, columns, rows) + row_checks(where, columns, rows)
         findings += price_checks(where, columns, rows) + label_checks(where, rows)

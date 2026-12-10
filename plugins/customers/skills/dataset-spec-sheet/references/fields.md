@@ -19,7 +19,9 @@ keep Technical Specs and Available Metadata in every dataset.
    - No note about how the numbers were measured. See "Claims to leave
      out".
 3. **Technical Specs** (`facts` for one variant, `table` for many
-   variants with one column per variant). Fields are in the sections below.
+   variants with one column per variant). Every dataset has this block.
+   The rows are fixed for each data type. See "Technical Specs:
+   standard rows".
 4. **Breakdown** (`table`, optional). Share of hours by genre, language,
    task or environment. Title it "Breakdown of <dimension> across hours".
 5. **Available Metadata** (`list`). Every dataset has this block. The
@@ -77,49 +79,36 @@ when the row is missing.
 - In a table with one column per variant, write the row with two cells:
   `["Samples", "Available upon request"]`. The value spans the columns.
 
-## Technical Specs: video
+## Technical Specs: standard rows
 
-- Format: container, codec, resolution. Example: 1080p HEVC (H.265) MP4.
-- Original files or transcodes, and what is available on request.
-- Aspect ratio and orientation.
-- Frame rate: the rate, and constant or variable.
-- Interlacing: yes or no. If yes, the share, and if deinterlaced files
-  are available.
-- Bit depth and color: 8-bit or 10-bit, SDR or HDR.
-- Audio: present or not, codec, sample rate, channels, languages.
-- Dubbing: yes or no.
-- Burned-in subtitles and graphics: yes or no, and what kind.
-- File length: typical, minimum, maximum.
+Each data type has a fixed list of rows. The list is in
+[`spec-rows.json`](../spec-rows.json), with a short guide for each
+value. Set `data_type` on the dataset. The script stops when a standard
+row is missing, has another label, or is out of order.
 
-## Technical Specs: multi-camera video
+| `data_type` | Use for | Block type |
+|---|---|---|
+| `video` | One video stream per file | `facts` |
+| `multicam-video` | Synchronized feeds of one scene | `facts` |
+| `handheld-gripper` | Handheld gripper (UMI-style) recordings | `table`, one column per device |
+| `other` | A data type with no standard rows yet | `facts` or `table` |
 
-Give the video fields, and add:
+Rules:
 
-- Cameras per scene or match.
-- Camera positions: static, or pan, tilt and zoom.
-- Synchronization: how the feeds are aligned, and to what accuracy.
-- Program feed: included or not, with or without graphics.
-- Unique hours and total camera-hours, as two numbers.
-
-## Technical Specs: robot and manipulation data
-
-Use one column per device or robot.
-
-- Robot or capture device, by type. No vendor names unless the user says so.
-- Cameras per episode, with positions.
-- Resolution and frame rate, per camera.
-- Typical episode length.
-- State: joint positions, gripper state, with rate and units.
-- Action: what is logged, the rate, and the delay between action and state.
-- Pose: end-effector or gripper pose, 6-DoF, with rate.
-- Timestamps: absolute or relative, and per frame or per sample.
-- Calibration: camera intrinsics and extrinsics, measured or design values.
-- Robot model (URDF): included or not.
-- Synchronization between cameras: method and accuracy.
-- Tasks: example tasks, and outcome labels if they exist.
+- Write every standard row, with the label as it is in the file.
+- A value that is not known is "To be confirmed". A row that does not
+  apply is "Not applicable". Do not remove the row.
+- Volume is not a spec. Hours and camera-hours go in Available Hours.
+- A row that is not in the standard goes after the standard rows and
+  before "Samples". Add one only for a fact that a customer needs and
+  that no standard row holds. The review lists these rows.
+- No vendor names for a device or a robot unless the user says so.
+- To change the standard rows or add a data type, change
+  `spec-rows.json` in a pull request.
 
 ## Other data types
 
-For a data type that is not above, keep the "Every dataset" blocks. For
-Technical Specs, list what a customer needs to load and check the files:
-format, size or resolution, rate and units.
+For a data type with no standard rows, set `data_type` to `other` and
+keep the "Every dataset" blocks. For Technical Specs, list what a
+customer needs to load and check the files: format, size or resolution,
+rate and units. Tell the user that the type has no standard rows.

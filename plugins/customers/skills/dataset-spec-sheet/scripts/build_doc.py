@@ -19,6 +19,8 @@ import sys
 import urllib.request
 from pathlib import Path
 
+import spec_rows
+
 SKILL = Path(__file__).resolve().parent.parent
 BLOCK_TYPES = ("table", "facts", "list", "text")
 SPECS_TITLE = "Technical Specs"
@@ -74,12 +76,29 @@ def validate(content, forbidden):
             errors.append(f"{where}: name and description are required")
         for b, block in enumerate(dataset.get("blocks") or []):
             errors += check_block(block, f"{where}.blocks[{b}]")
+        errors += check_specs(dataset, where)
         titles = [(block.get("title") or "").strip().lower() for block in dataset.get("blocks") or []]
         if METADATA_TITLE.lower() not in titles:
             errors.append(f"{where}: a dataset needs an '{METADATA_TITLE}' block. List the fields, or write one item: 'To be confirmed'.")
     if content.get("summary"):
         errors += check_block(dict(content["summary"], type="table"), "summary")
     return errors
+
+
+def check_specs(dataset, where):
+    """Return the problems with the data type and the Technical Specs rows of one dataset."""
+    templates = spec_rows.load()
+    kinds = ", ".join(list(templates) + [spec_rows.OTHER])
+    kind = dataset.get("data_type")
+    if kind not in templates and kind != spec_rows.OTHER:
+        return [f"{where}: data_type must be one of {kinds}"]
+    specs = [b for b in dataset.get("blocks") or [] if (b.get("title") or "").strip().lower() == SPECS_TITLE.lower()]
+    if len(specs) != 1:
+        return [f"{where}: a dataset needs one '{SPECS_TITLE}' block"]
+    if kind == spec_rows.OTHER:
+        return []
+    problems, _ = spec_rows.check(kind, [row[0] for row in specs[0].get("rows") or [] if row], templates)
+    return [f"{where}: '{SPECS_TITLE}' for data type '{kind}': {p}" for p in problems]
 
 
 def check_block(block, where):

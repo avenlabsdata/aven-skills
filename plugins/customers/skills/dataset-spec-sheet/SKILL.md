@@ -65,7 +65,9 @@ Do not use it for these:
    [references/content-format.md](references/content-format.md). Start from
    [references/example-content.json](references/example-content.json).
    Use the block titles from `fields.md`. Do not invent new section names
-   when a standard one fits.
+   when a standard one fits. Set the `data_type` of each dataset and
+   write the standard Technical Specs rows of that type from
+   `spec-rows.json`.
 4. **Build the HTML.** `SK` is this skill's base directory.
 
        python3 $SK/scripts/build_doc.py content.json --out sheet.html --forbid partners.txt
