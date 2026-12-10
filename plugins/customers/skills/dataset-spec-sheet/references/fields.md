@@ -46,8 +46,10 @@ Use a `summary` when the doc has more than one dataset. Columns:
 Dataset, Available volume, Price, Max Dollars, Delivery timeline.
 
 - Price is the unit price with its unit. Example: "$95 / camera-hour".
-- Max Dollars is the total for the full volume. Example:
-  "About $104,500".
+- Max Dollars is the total for the full volume. Example: "~$104,500".
+- In this table, write "~" before a number that is not exact. Do not
+  write "About". Example: "~1,100 camera-hours". The other tables and
+  the text use "About".
 - The price comes from the user. Never calculate a price from other
   documents. Write "To be confirmed" when the user gives no price.
 - Leave the two columns out only when the user says the doc has no prices.
