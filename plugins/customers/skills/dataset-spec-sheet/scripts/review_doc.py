@@ -1,18 +1,20 @@
 """Review a dataset spec sheet for errors that a script can find.
 
-    python3 review_doc.py content.json [--forbid names.txt]
-    python3 review_doc.py --markdown doc.md [--forbid names.txt]
+    python3 review_doc.py content.json [--forbid names.txt] [--customer NAME] [--other-customers names.txt]
+    python3 review_doc.py --markdown doc.md [--forbid names.txt] [--customer NAME] [--other-customers names.txt]
 
 The first form reads a content file. The second form reads the text of a Google Doc that exists
 (the Markdown that the Drive `read_file_content` tool returns, saved to a file).
 
 Checks: totals in tables, shares that must add to 100%, unit price times volume against the total price,
-summary rows against dataset headings, repeated row labels, partner names, internal references, open fields.
+summary rows against dataset headings, repeated row labels, partner names, internal references, open fields,
+the customer name and the date.
 
 Exit code 1 when there is an ERROR. REVIEW lines need a person or Claude to decide. Standard library only.
 This script does not find contradictions in the text. `references/review.md` covers those.
 """
 import argparse
+import datetime
 import json
 import re
 import sys
@@ -202,6 +204,33 @@ def heading_checks(headings):
     return out
 
 
+MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
+PREPARED_RE = re.compile(r"Prepared for\s+(.+?),\s*([A-Za-z]+\.?\s+\d{4})")
+
+
+def customer_checks(customer, when, text, expected, others, today):
+    """The customer name and the date of the doc. `customer` and `when` are None when the doc has no "Prepared for" line."""
+    out = []
+    if customer is None:
+        return [("REVIEW", "no line 'Prepared for <customer>, <month year>': the customer and the date were not checked")]
+    out.append(("INFO", f"the doc is prepared for '{customer}', dated '{when}'"))
+    if expected and customer.strip().lower() != expected.strip().lower():
+        out.append(("ERROR", f"the doc is prepared for '{customer}', not for '{expected}'"))
+    for name in others:
+        if name.lower() != customer.strip().lower() and re.search(rf"(?<![A-Za-z0-9]){re.escape(name)}(?![A-Za-z0-9])", text, re.IGNORECASE):
+            out.append(("ERROR", f"the name of another customer, '{name}', is in the text"))
+    m = re.fullmatch(r"([A-Za-z]+)\.?\s+(\d{4})", when.strip())
+    month = next((i + 1 for i, name in enumerate(MONTHS) if m and name == m.group(1).lower()), None)
+    if month is None:
+        short = m and any(name.startswith(m.group(1).lower()) for name in MONTHS)
+        out.append(("REVIEW", f"the date '{when}' is not a full month and a year, for example 'December 2026'" if short or not m
+                    else f"the date '{when}' has no month that the script knows"))
+        month = next((i + 1 for i, name in enumerate(MONTHS) if m and len(m.group(1)) >= 3 and name.startswith(m.group(1).lower())), None)
+    if month and (int(m.group(2)), month) != (today.year, today.month):
+        out.append(("REVIEW", f"the date is '{when}'. This month is {MONTHS[today.month - 1].title()} {today.year}."))
+    return out
+
+
 def text_checks(text, forbidden):
     out = []
     for name in forbidden:
@@ -224,6 +253,9 @@ def main():
     ap.add_argument("content", nargs="?", help="JSON content file")
     ap.add_argument("--markdown", help="text of a Google Doc, saved to a file")
     ap.add_argument("--forbid", help="file with one partner name per line")
+    ap.add_argument("--customer", help="the customer that the doc is for")
+    ap.add_argument("--other-customers", help="file with one customer name per line; a name that is not this customer is an error")
+    ap.add_argument("--today", help="YYYY-MM, for tests (default: this month)")
     args = ap.parse_args()
     if bool(args.content) == bool(args.markdown):
         ap.error("give a content file or --markdown, not both")
@@ -250,6 +282,14 @@ def main():
     for where, columns, rows in tables:
         findings += column_checks(where, columns, rows) + row_checks(where, columns, rows)
         findings += price_checks(where, columns, rows) + label_checks(where, rows)
+    if args.content:
+        customer, when = content.get("customer"), content.get("date")
+    else:
+        found = PREPARED_RE.search(text)
+        customer, when = (found.group(1), found.group(2)) if found else (None, None)
+    others = [line.strip() for line in Path(args.other_customers).read_text().splitlines() if line.strip()] if args.other_customers else []
+    today = datetime.date.fromisoformat(args.today + "-01") if args.today else datetime.date.today()
+    findings += customer_checks(customer, when or "", text, args.customer, others, today)
     forbidden = []
     if args.forbid:
         forbidden = [line.strip() for line in Path(args.forbid).read_text().splitlines() if line.strip()]

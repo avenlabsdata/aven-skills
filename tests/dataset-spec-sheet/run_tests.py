@@ -118,8 +118,25 @@ def with_table(columns, rows, title="Available Hours"):
     return edited(lambda c: c["datasets"][0]["blocks"].__setitem__(0, {"type": "table", "title": title, "columns": columns, "rows": rows}))
 
 
-code, log = review(EXAMPLE, None, "--forbid", str(names))
+NOW = ["--today", "2026-12"]  # the example is dated December 2026
+code, log = review(EXAMPLE, None, "--forbid", str(names), *NOW)
 expect("review: example is clean", code == 0 and "0 error(s), 0 to review" in log, log)
+expect("review: says the customer and the date", "prepared for 'Customer A', dated 'December 2026'" in log, log)
+code, log = review(EXAMPLE, None, "--customer", "Customer B", *NOW)
+expect("review: wrong customer", code == 1 and "prepared for 'Customer A', not for 'Customer B'" in log, log)
+code, log = review(EXAMPLE, None, "--customer", "customer a", "--today", "2027-02")
+expect("review: right customer, old date", code == 0 and "The date is" not in log and "This month is February 2027" in log, log)
+code, log = review(edited(lambda c: c.update(date="Dec 2026")), None, *NOW)
+expect("review: short month", "is not a full month and a year" in log and "This month" not in log, log)
+others = TMP / "customers.txt"
+others.write_text("Customer A\nGlobex\n")
+leftover = edited(lambda c: c["datasets"][0]["blocks"][3].update(paragraphs=["Final volumes can change with Globex's requirements."]))
+code, log = review(leftover, None, "--other-customers", str(others), *NOW)
+expect("review: name of another customer", code == 1 and "another customer, 'Globex'" in log and "'Customer A', is in" not in log, log)
+code, log = review(None, "# Spec Sheet\n\n##### Prepared for Customer A, December 2026\n", "--customer", "Customer A", *NOW)
+expect("review: customer line in a Google Doc", code == 0 and "prepared for 'Customer A'" in log, log)
+code, log = review(None, "# Spec Sheet\n\nText.\n", *NOW)
+expect("review: no customer line", "the customer and the date were not checked" in log, log)
 code, log = review(EXAMPLE)
 expect("review: says when names were not checked", "partner names were not checked" in log, log)
 
@@ -171,7 +188,7 @@ DRIVE_MD = """# Spec Sheet
 | Pickleball | 10,751 | \\\\\\~21,000 |
 | \\*\\*Total\\*\\* | \\*\\*23,329\\*\\* | \\*\\*\\\\\\~58,300\\*\\* |
 """
-code, log = review(None, DRIVE_MD)
+code, log = review(None, DRIVE_MD, *NOW)
 expect("review: reads the Markdown of a Google Doc", code == 1 and "Available Hours: column 'Camera-hours': rows add to 45,800, the total row says 58,300" in log
        and "Court-hours" not in log, log)
 

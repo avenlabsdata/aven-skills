@@ -7,12 +7,12 @@ has two parts. Do the two parts each time.
 
 For a content file:
 
-    python3 $SK/scripts/review_doc.py content.json --forbid partners.txt
+    python3 $SK/scripts/review_doc.py content.json --forbid partners.txt --customer "Customer A"
 
 For a Google Doc that exists: read it with the Drive `read_file_content`
 tool, save the text to a file, then:
 
-    python3 $SK/scripts/review_doc.py --markdown doc.md --forbid partners.txt
+    python3 $SK/scripts/review_doc.py --markdown doc.md --forbid partners.txt --customer "Customer A"
 
 The script checks these:
 
@@ -28,6 +28,11 @@ The script checks these:
 - Claims about how a number was obtained ("measured on the files we
   hold", "a reported figure").
 - The number of open values ("To be confirmed").
+- The customer name against `--customer`. Ask the user for the customer
+  when it is not clear. Do not take it from the doc.
+- The names of other customers from `--other-customers`, a file with
+  one name per line. A spec sheet is often a copy of an older one.
+- The date: a full month and a year, and the current month.
 
 `ERROR` is wrong math or a partner name. Correct it. `REVIEW` needs a
 decision: find the cause, then correct it or tell the user why it is
@@ -54,6 +59,16 @@ check each item below.
   rows and columns of the tables.
 - Units: hours, camera-hours and unique hours are not mixed. A price per
   camera-minute goes with a volume in camera time.
+
+**Customer and date**
+
+- The customer name is correct and has one spelling in the title line,
+  the text, and the file name of the doc.
+- No other customer is named. Look for text that was written for a
+  different customer: their requirements, their format, their deal.
+- The date is the month in which the doc goes to the customer.
+- A date in the text is not in the past. Example: "expected by early
+  December" in a doc that goes out in January.
 
 **A statement that cannot be true with another statement**
 
