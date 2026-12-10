@@ -104,16 +104,24 @@ class Renderer:
     def css(self):
         b = self.b
         text = f"font-family:'{b['font']}';font-size:{b['body_size_pt']}pt"
-        border = f"border:1px solid {b['table_border_color']};padding:4pt"
-        return (f"p,li{{{text};color:{b['text_color']}}}"
-                f"h1,h2,h3{{font-family:'{b['font']}';color:{b['heading_color']}}}"
+        line = f"1px solid {b['table_border_color']}"
+        # horizontal rules only: no side borders, a stronger rule under the header row
+        cell = f"border:none;border-bottom:{line};padding:4pt 6pt;vertical-align:top;{text}"
+        h1, h2, h3 = b["heading_sizes_pt"]
+        head = f"font-family:'{b['heading_font']}';color:{b['heading_color']}"
+        body = f"{text};color:{b['text_color']};line-height:1.35"
+        # One rule per element. The Drive converter drops the font of a grouped selector such as "h1,h2,h3".
+        return (f"p{{{body}}}li{{{body}}}"
+                f"h1{{{head};font-size:{h1}pt;margin-bottom:2pt}}"
+                f"h2{{{head};font-size:{h2}pt;margin-top:22pt}}"
+                f"h3{{font-family:'{b['heading_font']}';color:{b['subheading_color']};font-size:{h3}pt;margin-top:14pt;margin-bottom:4pt}}"
                 f"table{{border-collapse:collapse;width:100%}}"
-                f"td{{{border};vertical-align:top;{text};color:{b['text_color']}}}"
-                f"th{{{border};text-align:left;{text};background-color:{b['table_header_fill']};color:{b['table_header_text']}}}"
-                f"td.k{{width:25%;font-weight:bold;background-color:{b['facts_label_fill']}}}"
-                f"h2{{margin-top:20pt}}"
-                f"p.m{{color:{b['muted_color']};margin-bottom:10pt}}"
-                f"p.n{{margin-top:6pt}}")
+                f"td{{{cell};color:{b['text_color']}}}"
+                f"th{{{cell};border-bottom:1.5pt solid {b['table_header_rule']};text-align:left;font-weight:bold;"
+                f"background-color:{b['table_header_fill']};color:{b['table_header_text']}}}"
+                f"td.k{{width:25%;font-weight:bold;color:{b['table_header_text']};background-color:{b['facts_label_fill']}}}"
+                f"p.m{{color:{b['muted_color']};margin-bottom:12pt}}"
+                f"p.n{{color:{b['muted_color']};font-size:{b['body_size_pt'] - 1}pt;margin-top:6pt}}")
 
     def paragraphs(self, value, cls=""):
         tag = f'<p class="{cls}">' if cls else "<p>"

@@ -17,10 +17,16 @@ Edit `brand.json`. The script reads it on each run.
 | `logo_url` | Public URL of the logo. Empty means no logo. |
 | `logo_width_px`, `logo_height_px` | Size of the logo in the doc. Keep the ratio of the image. |
 | `font`, `body_size_pt` | Body font. Use a font that Google Docs has. |
-| `text_color`, `muted_color`, `heading_color` | Text colors. |
-| `table_header_fill`, `table_header_text`, `table_border_color` | Table header and borders. |
+| `heading_font`, `heading_sizes_pt` | Heading font, and the sizes of the title, dataset and block headings. |
+| `text_color`, `muted_color`, `heading_color`, `subheading_color` | Text colors. |
+| `table_header_fill`, `table_header_text`, `table_header_rule` | Header row: fill, text, and the rule below it. |
+| `table_border_color` | The rule between rows. Tables have no side borders. |
 | `facts_label_fill` | Fill of the label column in a facts table. |
 | `footer` | One line at the end of the doc. Empty means no footer. |
+
+Write one CSS rule per element in `build_doc.py`. The Drive converter
+drops the font of a grouped selector such as `h1,h2,h3`. The second demo
+doc lost its heading font for this reason.
 
 ## Change the logo
 
