@@ -235,14 +235,14 @@ class Renderer:
         return "".join(out)
 
 
-def header_requests(brand, logo):
+def header_requests(brand, logo, date):
     """Return the Docs requests that fill a new, empty page header: text at the left, logo at the right.
 
     The positions are fixed for a header that `createHeader` just made: the table starts at 1, the
     paragraph of the left cell is at 4 and the paragraph of the right cell is at 6. HEADER_ID is the
-    id from the `createHeader` reply.
+    id from the `createHeader` reply. The date of the content file goes in the text, in capitals.
     """
-    seg, text = "HEADER_ID", brand["header_text"]
+    seg, text = "HEADER_ID", brand["header_text"].replace("{date}", date.upper())
     n = len(text.encode("utf-16-le")) // 2
     rgb = lambda h: {k: round(int(h[i:i + 2], 16) / 255, 3) for k, i in (("red", 1), ("green", 3), ("blue", 5))}
     none = {"width": {"magnitude": 0, "unit": "PT"}, "dashStyle": "SOLID", "color": {"color": {"rgbColor": rgb("#ffffff")}}}
@@ -318,7 +318,7 @@ def main():
         print("WARNING: brand file has no logo_url. The header has no logo.")
     Path(args.out).write_text(Renderer(brand, logo).document(content))
     header = Path(args.header_out or args.out + ".header.json")
-    header.write_text(json.dumps(header_requests(brand, logo), indent=1))
+    header.write_text(json.dumps(header_requests(brand, logo, content["date"]), indent=1))
     print(f"wrote {header}: the requests for the page header")
     print(f"wrote {args.out} ({Path(args.out).stat().st_size} bytes), {len(content['datasets'])} dataset(s), logo: {'yes' if logo else 'no'}")
 

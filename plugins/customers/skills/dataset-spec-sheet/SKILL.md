@@ -95,9 +95,10 @@ Do not use it for these:
    the standard title. Use the customer and the date of the content
    file, for example `[Customer A] Aven Labs Dataset Spec Sheet -
    December 2026`.
-8. **Add the page header.** The header has the confidential text at
-   the left and the logo at the right. The HTML cannot make a page
-   header. Use the Docs `update_doc` tool on the new doc, in two calls:
+8. **Add the page header.** The header has the company name, the date in
+   capitals and "CONFIDENTIAL" at the left, for example
+   `AVEN LABS | DECEMBER 2026 | CONFIDENTIAL`. The logo is at the
+   right. The HTML cannot make a page header. Use the Docs `update_doc` tool on the new doc, in two calls:
    - Call 1: `[{"createHeader": {"type": "DEFAULT"}}]`. The reply gives
      a `headerId`.
    - Call 2: the requests in `sheet.html.header.json`, which the script

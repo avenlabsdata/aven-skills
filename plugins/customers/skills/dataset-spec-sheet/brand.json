@@ -27,7 +27,7 @@
   "facts_label_fill": "#f3f6fa",
   "facts_label_text": "#374151",
   "facts_label_width_pct": 22,
-  "header_text": "AVEN LABS | CONFIDENTIAL",
+  "header_text": "AVEN LABS | {date} | CONFIDENTIAL",
   "header_size_pt": 10,
   "header_margin_pt": 30,
   "footer": ""

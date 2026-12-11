@@ -16,6 +16,7 @@ Exit code 0 when the format is correct, 2 when there are differences. Standard l
 """
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -241,8 +242,9 @@ class Doc:
         header_text = " ".join(r.get("textRun", {}).get("content", "") for h in self.headers.values() for e in h.get("content", [])
                                for p in ([e] if "paragraph" in e else [c2 for row in e.get("table", {}).get("tableRows", []) for c in row["tableCells"] for c2 in c["content"]])
                                for r in p.get("paragraph", {}).get("elements", []))
-        if self.b["header_text"] not in header_text:
-            self.notes.append(("NOT CORRECTED: the page header does not have the confidential text. Add it by hand, or with step 8 of SKILL.md if the doc has no header", ""))
+        pattern = r"\s+".join(re.escape(part).replace(re.escape("{date}"), r"\S.*") for part in self.b["header_text"].split())
+        if not re.search(pattern, header_text):
+            self.notes.append(("NOT CORRECTED: the page header does not have the confidential text with the date. Add it by hand, or with step 8 of SKILL.md if the doc has no header", ""))
 
 
 def main():

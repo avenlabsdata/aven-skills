@@ -49,8 +49,8 @@ expect("column names are in capitals", "<th>AVAILABLE VOLUME</th>" in page and "
 header = json.loads((TMP / "sheet.html.header.json").read_text())
 kinds = [next(iter(r)) for r in header]
 expect("header requests: table, logo, text", kinds[:3] == ["insertTable", "insertInlineImage", "insertText"]
-       and header[1]["insertInlineImage"]["uri"] == brand["logo_url"] and header[2]["insertText"]["text"] == brand["header_text"], str(kinds))
-n = len(brand["header_text"])
+       and header[1]["insertInlineImage"]["uri"] == brand["logo_url"] and header[2]["insertText"]["text"] == "AVEN LABS | DECEMBER 2026 | CONFIDENTIAL", str(kinds))
+n = len("AVEN LABS | DECEMBER 2026 | CONFIDENTIAL")
 expect("header requests: positions follow the text length", header[3]["updateTextStyle"]["range"]["endIndex"] == 4 + n
        and header[4]["updateParagraphStyle"]["range"] == {"segmentId": "HEADER_ID", "startIndex": 6 + n, "endIndex": 8 + n}, str(header[4]))
 expect("facts label cell", '<td class="k">Frame rate</td><td>25 fps, constant</td>' in page)
@@ -283,7 +283,7 @@ def doc_json(heading_color, header_fill, body_font, side_border, margin=None):
     body = [para("HEADING_2", "1. Dataset\n", 1, brand["heading_font"], 15, heading_color),
             para("HEADING_3", "Available Hours\n", 20, brand["heading_font"], 11, brand["subheading_color"], spaceAbove=pt(14), spaceBelow=pt(4)),
             table, para("NORMAL_TEXT", "Body text.\n", 80, body_font, 10, brand["text_color"])]
-    header = {"h1": {"content": [para("NORMAL_TEXT", brand["header_text"] + "\n", 0, brand["heading_font"], 10, brand["muted_color"])]}}
+    header = {"h1": {"content": [para("NORMAL_TEXT", brand["header_text"].replace("{date}", "DECEMBER 2026") + "\n", 0, brand["heading_font"], 10, brand["muted_color"])]}}
     return {"content": {"revisionId": "rev-1", "tabs": [{"documentTab": {"body": {"content": body}, "headers": header, "documentStyle": page, "namedStyles": {"styles": []}}}]}}
 
 
@@ -315,6 +315,9 @@ no_header = doc_json(brand["dataset_heading_color"], brand["table_header_fill"],
 no_header["content"]["tabs"][0]["documentTab"]["headers"] = {}
 code, log, fixes = fix(no_header)
 expect("format: says when the page header is missing", code == 2 and "NOT CORRECTED: the page header" in log and fixes["requests"] == [], log)
+no_date = json.loads(json.dumps(doc_json(brand["dataset_heading_color"], brand["table_header_fill"], brand["font"], 0)).replace("AVEN LABS | DECEMBER 2026 | CONFIDENTIAL", "AVEN LABS | CONFIDENTIAL"))
+code, log, fixes = fix(no_date)
+expect("format: says when the page header has no date", code == 2 and "NOT CORRECTED: the page header" in log, log)
 
 print(f"\n{len(fails)} failure(s)")
 sys.exit(1 if fails else 0)
