@@ -9,10 +9,13 @@ description: Create an Aven Labs branded Google Doc that describes one or more d
 - **Writes to:** Google Drive. The skill creates one new Google Doc in the
   user's Drive. A review corrects the format of the doc that the user
   names. The skill changes no other file, bucket or database.
+- **Reads from:** the dataset catalog in Notion. The skill never writes
+  to Notion.
 
 The skill holds the layout, the brand and the list of fields. It holds no
-dataset facts. Numbers and specs change, so the facts come from the user
-or from a source the user names, each time.
+dataset facts. The standard description and specs of a dataset come from
+the dataset catalog in Notion. Volumes, prices and delivery timing change,
+so they come from the user or from a source the user names, each time.
 
 ## When to use
 
@@ -34,8 +37,15 @@ Do not use it for these:
 - The Google Drive connector, to create the doc. Without it, stop and say so.
 - The Google Docs connector, to add the page header. Without it, create
   the doc and tell the user that the header is missing.
+- The Notion connector, to read the dataset catalog. Without it, tell
+  the user. Then all facts come from the user.
+- The private config file `~/.config/dataset-spec-sheet/config.json`
+  (or the folder in `DATASET_SPEC_SHEET_CONFIG_DIR`). It gives the place
+  of the catalog. Copy `config.example.json` to make it. With no config
+  file, search Notion for the database "Dataset Catalog" and ask the
+  user to confirm that it is the correct one.
 - A shell with `python3`, to run `scripts/build_doc.py`. In a session with
-  no shell, write the HTML by hand in the same form (see step 4).
+  no shell, write the HTML by hand in the same form (see step 5).
 - From the user: the customer name, the datasets, and the source of the facts.
 
 ## Steps
@@ -46,9 +56,30 @@ Do not use it for these:
    - The source of the facts for each dataset.
    - The price of each dataset, for the Price and Max Dollars columns of the
      summary table. Prices come from the user only.
-2. **Collect the facts.** Read [references/fields.md](references/fields.md).
-   It lists the fields for each data type. For each field, find the value
-   in the source. Obey these rules:
+2. **Read the catalog.** For each dataset, find its entry in the dataset
+   catalog in Notion. Query the catalog for the dataset name, then read
+   the entry with the Notion `fetch` tool and save the result to a file.
+   Then run:
+
+       python3 $SK/scripts/catalog_entry.py entry.txt --out dataset.json
+
+   - `dataset.json` has the `dataset` for the content file: the name,
+     the data type, the description, Technical Specs and Available
+     Metadata. Use it as it is. Do not rewrite the description.
+   - Tell the user each `WARNING` line. An old entry needs a review by
+     its owner.
+   - The script stops on an entry that is not Approved. Tell the user.
+     Use `--allow-draft` only when the user says so.
+   - `volume` is the volume in the catalog, with its date. Ask the user
+     to confirm it before you use it.
+   - The catalog has no prices and no delivery timing. Ask the user.
+   - Never copy the section "Internal notes" of an entry. The script
+     does not read it. That section can name partners.
+   - A dataset with no entry in the catalog: tell the user, and collect
+     its facts in step 3.
+3. **Collect the other facts.** Read [references/fields.md](references/fields.md).
+   It lists the fields for each data type. For each field that the
+   catalog does not give, find the value in the source. Obey these rules:
    - Never write a number or spec that has no source. Never estimate.
    - If a value is not known, write "To be confirmed" or remove the row.
      Tell the user which fields are open.
@@ -61,14 +92,14 @@ Do not use it for these:
    - Never name a partner or a source company. Write "Partner 1",
      "Partner 2". Describe the source by type and region.
    - Do not include internal bucket paths, internal links or audit notes.
-3. **Write the content file.** Follow
+4. **Write the content file.** Follow
    [references/content-format.md](references/content-format.md). Start from
    [references/example-content.json](references/example-content.json).
    Use the block titles from `fields.md`. Do not invent new section names
    when a standard one fits. Set the `data_type` of each dataset and
    write the standard Technical Specs rows of that type from
    `spec-rows.json`.
-4. **Build the HTML.** `SK` is this skill's base directory.
+5. **Build the HTML.** `SK` is this skill's base directory.
 
        python3 $SK/scripts/build_doc.py content.json --out sheet.html --forbid partners.txt
 
@@ -77,25 +108,25 @@ Do not use it for these:
      from the partner list the user points to. Do not store that file in
      the skill folder or in Drive.
    - The script also stops on an empty value or a placeholder.
-   - The script also writes `sheet.html.header.json` for step 8.
+   - The script also writes `sheet.html.header.json` for step 9.
    - If the script says the logo is not reachable, tell the user. The
      header has no logo until the logo file is on the `main` branch.
    - With no shell: write the same HTML by hand. Copy the `<style>` block
      and the element pattern from the example in `content-format.md`.
-5. **Review the content.** Do the two parts of
+6. **Review the content.** Do the two parts of
    [references/review.md](references/review.md) on the content file.
    Correct what is wrong. Ask the user when two values disagree.
-6. **Show the user the content before you create the doc.** List the
+7. **Show the user the content before you create the doc.** List the
    datasets, the review findings, the open fields, and each number with
    its source. Create the
    doc only after the user agrees. The doc goes to a customer.
-7. **Create the doc.** Call the Drive `create_file` tool with
+8. **Create the doc.** Call the Drive `create_file` tool with
    `contentMimeType: "text/html"` and the HTML as `textContent`. Title:
    `[<Customer>] Aven Labs Dataset Specs - <Month YYYY>`. This is
    the standard title. Use the customer and the date of the content
    file, for example `[Customer A] Aven Labs Dataset Specs -
    December 2026`.
-8. **Add the page header.** The header has the company name, the date in
+9. **Add the page header.** The header has the company name, the date in
    capitals and "CONFIDENTIAL" at the left, for example
    `AVEN LABS | DECEMBER 2026 | CONFIDENTIAL`. The logo is at the
    right. The HTML cannot make a page header. Use the Docs `update_doc`
@@ -103,12 +134,12 @@ Do not use it for these:
    - Call 1: `[{"createHeader": {"type": "DEFAULT"}}]`. The reply gives
      a `headerId`.
    - Call 2: the requests in `sheet.html.header.json`, which the script
-     wrote in step 4. Replace each `HEADER_ID` with the `headerId`.
+     wrote in step 5. Replace each `HEADER_ID` with the `headerId`.
      Send the requests as one call, in the order of the file.
 
    The positions in the file are correct only for a header that is new
    and empty. Do not use the file on a doc that has a header.
-9. **Complete the format.** Drive does not convert all of the format.
+10. **Complete the format.** Drive does not convert all of the format.
    This step is not optional. Read the doc with `read_doc`, save the
    result, and run:
 
@@ -125,10 +156,10 @@ Do not use it for these:
      the last row of a table.
    - The space around block headings, and the color of links.
    - The setting that keeps a table row on one page.
-10. **Check the doc.** Read it back. Check that every dataset, table and
+11. **Check the doc.** Read it back. Check that every dataset, table and
    number in the content file is in the doc, and that the header
    has the text and the logo on each page.
-11. **Give the user the link.** List the fields marked "To be confirmed".
+12. **Give the user the link.** List the fields marked "To be confirmed".
    Do not share the doc with anyone. The user shares it.
 
 ## Review
@@ -158,7 +189,10 @@ spec sheet. The doc can come from this skill or from a person.
   names and internal references, in a content file or in the text of a doc.
 - `scripts/fix_format.py`: compares the format of a doc with
   `brand.json` and writes the Docs requests that correct it. It
-  completes the format of a new doc (step 9).
+  completes the format of a new doc (step 10).
+- `scripts/catalog_entry.py`: converts an entry of the dataset catalog
+  in Notion to a dataset for the content file.
+- `config.example.json`: the form of the private config file.
 - `scripts/spec_rows.py`: reads `spec-rows.json` for the builder and
   the review.
 - `spec-rows.json`: the standard rows of the Technical Specs table for

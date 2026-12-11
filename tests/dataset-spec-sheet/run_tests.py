@@ -388,6 +388,47 @@ expect("format: says when the header date is not the date of the doc", "does not
 dated["content"]["tabs"][0]["documentTab"]["body"]["content"][-1] = para("NORMAL_TEXT", "Prepared for Customer A, December 2026\n", 100, brand["font"], 10, brand["muted_color"])
 code, log, fixes = fix(dated)
 expect("format: a header with the date of the doc is correct", code == 0 and "NOT CORRECTED" not in log, log)
+# an entry of the dataset catalog in Notion becomes a dataset for the content file
+CATALOG = [sys.executable, str(SKILL / "scripts/catalog_entry.py")]
+ENTRY = json.loads((Path(__file__).parent / "fixtures" / "catalog_entry.txt").read_text())
+
+
+def catalog(entry, *more):
+    """Run the converter on a fetched entry. Return (exit code, output, result or None)."""
+    src, out = TMP / "entry.txt", TMP / "dataset.json"
+    src.write_text(json.dumps(entry))
+    out.unlink(missing_ok=True)
+    r = subprocess.run(CATALOG + [str(src), "--out", str(out), "--today", "2026-12-11", *more], capture_output=True, text=True)
+    return r.returncode, r.stdout + r.stderr, json.loads(out.read_text()) if out.exists() else None
+
+
+def entry_with(old, new):
+    return dict(ENTRY, text=ENTRY["text"].replace(old, new))
+
+
+code, log, got = catalog(ENTRY)
+specs = got["dataset"]["blocks"][0] if got else {}
+expect("catalog: converts an Approved entry", code == 0 and got["dataset"]["name"] == "Multicam studio video" and got["dataset"]["data_type"] == "multicam-video"
+       and specs.get("type") == "facts" and specs["rows"][0] == ["Cameras per scene", "3 to 5"] and specs["rows"][-1] == ["Samples", "Available upon request"]
+       and got["warnings"] == [], log)
+expect("catalog: gives the volume apart from the dataset, with no escape", got["volume"] == {"text": "~1,100 camera-hours", "as_of": "2026-12-11"}
+       and "confirm" in log and "1,100" not in json.dumps(got["dataset"]), log)
+expect("catalog: never copies the internal notes", "Northwind" not in json.dumps(got) and "ingest report" not in json.dumps(got), json.dumps(got)[:200])
+expect("catalog: keeps the nested list of the metadata", got["dataset"]["blocks"][1]["items"][-1] == {"text": "On request:", "items": ["Face blurring", "Conversion to a preferred delivery format"]}
+       and got["dataset"]["blocks"][1]["intro"] == "With each file, we provide:", str(got["dataset"]["blocks"][1]))
+full = dict(got["dataset"], blocks=got["dataset"]["blocks"] + [{"type": "text", "title": "Availability and Delivery Timing", "paragraphs": ["The delivery time is to be confirmed."]}])
+code, log, page = build({"customer": "Customer A", "date": "December 2026", "datasets": [full]})
+expect("catalog: the dataset builds when the timing block is added", code == 0 and "<h2>Multicam studio video</h2>" in page, log)
+code, log, got = catalog(entry_with('"Status":"Approved"', '"Status":"Draft"'))
+expect("catalog: stops on an entry that is not Approved", code == 1 and got is None and "not 'Approved'" in log, log)
+code, log, got = catalog(entry_with('"Status":"Approved"', '"Status":"Draft"'), "--allow-draft")
+expect("catalog: uses a draft entry only on request, with a warning", code == 0 and any("not 'Approved'" in w for w in got["warnings"]), log)
+code, log, got = catalog(entry_with('"date:Last reviewed:start":"2026-12-11"', '"date:Last reviewed:start":"2026-06-01"'))
+expect("catalog: warns when the entry is old", code == 0 and any("193 days ago" in w for w in got["warnings"]), log)
+code, log, got = catalog(entry_with("## Available Metadata", "## Metadata"))
+expect("catalog: stops when a section is missing", code == 1 and "no section 'Available Metadata'" in log, log)
+code, log, got = catalog(entry_with("| Camera movement | Static positions. Some cameras pan and zoom. |\n", ""))
+expect("catalog: warns when a standard row is missing", code == 0 and any("Camera movement" in w for w in got["warnings"]), log)
 
 print(f"\n{len(fails)} failure(s)")
 sys.exit(1 if fails else 0)

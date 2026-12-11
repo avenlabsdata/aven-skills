@@ -27,7 +27,7 @@ Edit `brand.json`. The script reads it on each run.
 | `summary_column_widths_pct` | Widths of the five columns of the summary table, in percent of the text width. The format step sets them, and the width of the label column, on a table that has columns of equal width. It does not change a table that a person adjusted. |
 | `table_border_color`, `table_end_rule` | The thin line between rows, and the darker line below the last row of a table. Tables have no side borders. |
 | `facts_label_fill`, `facts_label_text`, `facts_label_width_pct` | Label column of a facts table: fill, text color, and width as a share of the table. The labels have weight 500, which `fix_format.py` sets. |
-| `header_text`, `header_size_pt`, `header_margin_pt` | Text at the left of the page header (`{date}` becomes the date of the content file, in capitals), its size, and the distance of the header from the top of the page. The logo is at the right. Claude adds the header after Drive creates the doc (step 8 of `SKILL.md`). |
+| `header_text`, `header_size_pt`, `header_margin_pt` | Text at the left of the page header (`{date}` becomes the date of the content file, in capitals), its size, and the distance of the header from the top of the page. The logo is at the right. Claude adds the header after Drive creates the doc (step 9 of `SKILL.md`). |
 | `footer` | One line at the end of the doc. Empty means no footer. |
 
 `spec-rows.json` holds the standard rows of the Technical Specs table
@@ -48,6 +48,23 @@ doc lost its heading font for this reason.
 3. Merge to `main`. Google fetches the logo from the `main` URL, so a
    logo on a branch does not show.
 
+## The dataset catalog
+
+The standard description and specs of each dataset are in a Notion
+database, the dataset catalog. They are not in this repository, because
+the repository is public and the facts change.
+
+- One entry for each dataset. Fields: Dataset, Data type, Status, Owner,
+  Last reviewed, Current volume, Volume as of.
+- The body of an entry has these headings: Description, Technical Specs,
+  Available Metadata, Samples, Internal notes.
+- `scripts/catalog_entry.py` converts an entry. It uses Approved entries
+  only, warns about an entry that was reviewed more than 90 days ago,
+  and never reads "Internal notes".
+- The place of the catalog is in the private config file. See
+  `config.example.json`.
+- The catalog has no prices and no delivery timing.
+
 ## Change the fields
 
 Edit `references/fields.md` for the blocks of a dataset. Edit
@@ -64,7 +81,7 @@ identify a partner. Add a check to the script when a review misses an
 error that a script can find.
 
 `scripts/fix_format.py` has two uses. It completes the format of a new
-doc, because the Drive converter does not set all of it (step 9 of
+doc, because the Drive converter does not set all of it (step 10 of
 `SKILL.md`). It also corrects format that was changed by hand. It
 reads the `read_doc` result and compares it with `brand.json`. Docs
 keeps whole point sizes only, so the sizes in `brand.json` are whole

@@ -75,4 +75,4 @@ Run the script on the example to see the exact HTML. The form is:
     </body></html>
 
 Take the style rules from `brand.json`. The logo is not in the HTML. It
-goes in the page header (step 8 of `SKILL.md`).
+goes in the page header (step 9 of `SKILL.md`).

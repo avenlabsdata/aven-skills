@@ -311,7 +311,7 @@ class Doc:
         self.header_date(header_text)
         pattern = r"\s+".join(re.escape(part).replace(re.escape("{date}"), r"\S.*") for part in self.b["header_text"].split())
         if not re.search(pattern, header_text):
-            self.notes.append(("NOT CORRECTED: the page header does not have the confidential text with the date. Add it by hand, or with step 8 of SKILL.md if the doc has no header", ""))
+            self.notes.append(("NOT CORRECTED: the page header does not have the confidential text with the date. Add it by hand, or with step 9 of SKILL.md if the doc has no header", ""))
 
 
 def main():
