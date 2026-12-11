@@ -18,7 +18,7 @@ The content file is JSON. `scripts/build_doc.py` turns it into HTML.
 | Key | Required | What |
 |---|---|---|
 | `name` | yes | Heading. The script adds the number when there are two or more. |
-| `data_type` | yes | `video`, `multicam-video`, `handheld-gripper` or `other`. It selects the standard rows of the Technical Specs table. See `fields.md`. |
+| `data_type` | yes | `video`, `multicam-video`, `handheld-gripper`, `egocentric-video`, `edit-package` or `other`. It selects the standard rows of the Technical Specs table. See `fields.md`. |
 | `content_kind` | no | `open-world` or `scripted`. Open-world video (sports, unscripted real-world recordings) can leave out the rows Languages and Dubbing. Scripted or cinematic video, and a dataset with no `content_kind`, must have each standard row. |
 | `description` | yes | One string, or a list of strings for more paragraphs. |
 | `blocks` | no | List of blocks, in order. |

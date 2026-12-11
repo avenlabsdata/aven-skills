@@ -169,5 +169,103 @@
         "Method and accuracy"
       ]
     ]
+  },
+  "egocentric-video": {
+    "name": "Egocentric video",
+    "rows": [
+      [
+        "Camera mount",
+        "Where the camera is: head, chest or glasses"
+      ],
+      [
+        "Views",
+        "Monocular or stereo. For stereo, the distance between the lenses"
+      ],
+      [
+        "Lens",
+        "Lens type and field of view. Example: wide angle, ~105° horizontal"
+      ],
+      [
+        "Resolution",
+        "Per view if they differ"
+      ],
+      [
+        "Frame rate",
+        "Example: 30 fps"
+      ],
+      [
+        "Video format",
+        "Codec and container. Example: HEVC (H.265) MP4"
+      ],
+      [
+        "Typical clip length",
+        "Typical length or range of one clip or episode"
+      ],
+      [
+        "Audio",
+        "Included or not. Codec, sample rate and channels"
+      ],
+      [
+        "IMU",
+        "Included or not. Sensors and rate"
+      ],
+      [
+        "Camera pose",
+        "Included or not. Method and rate. Example: 30 Hz head pose from VIO"
+      ],
+      [
+        "Camera calibration",
+        "Included or not. Intrinsics, distortion, rectification"
+      ],
+      [
+        "Annotations",
+        "Labels that come with each clip. Example: task summary, hand pose, object tracks"
+      ],
+      [
+        "Environments",
+        "Settings and regions of the recordings"
+      ]
+    ]
+  },
+  "edit-package": {
+    "name": "Video edit package",
+    "rows": [
+      [
+        "Cameras per episode",
+        "Number of camera angles in one shoot"
+      ],
+      [
+        "Camera files",
+        "Format and resolution of the raw camera footage"
+      ],
+      [
+        "Frame rate",
+        "Example: 25 fps"
+      ],
+      [
+        "Audio",
+        "How the production audio comes. Example: separate WAV files"
+      ],
+      [
+        "Edit timeline",
+        "Project format and what the timeline has"
+      ],
+      [
+        "Camera sync",
+        "How the camera angles and the audio are aligned"
+      ],
+      [
+        "Finished cuts",
+        "The masters and cut-downs, and their format"
+      ],
+      [
+        "Not included",
+        "Elements of the edit that are not in the package"
+      ],
+      [
+        "Languages",
+        "Spoken language or languages"
+      ]
+    ]
   }
 }

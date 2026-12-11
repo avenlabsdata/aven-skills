@@ -103,6 +103,8 @@ open-world video can leave out are in `open_world_optional` in
 | `video` | One video stream per file | `facts` |
 | `multicam-video` | Synchronized feeds of one scene | `facts` |
 | `handheld-gripper` | Handheld gripper (UMI-style) recordings | `table`, one column per device |
+| `egocentric-video` | First-person video from a head, chest or glasses camera | `facts`, or `table` with one column per device |
+| `edit-package` | Video edit packages: camera footage, timelines and finished cuts | `facts` |
 | `other` | A data type with no standard rows yet | `facts` or `table` |
 
 Rules:
