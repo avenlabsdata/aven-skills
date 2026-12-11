@@ -179,7 +179,11 @@ class Doc:
         cells = [c for r in rows for c in r["tableCells"]]
         width = lambda c, side: (c.get("tableCellStyle", {}).get(side) or {}).get("width", {}).get("magnitude", 0) or 0
         # Docs keeps the line between two rows as the top border of the lower row, so only the first row can have a wrong top border
-        sides = any(width(c, side) > 0 for c in cells for side in ("borderLeft", "borderRight")) or any(width(c, "borderTop") > 0 for c in first["tableCells"])
+        # the lines between the cells of the header row are not side borders: see the divider below
+        plain = [r["tableCells"] for r in (rows[1:] if has_header else rows)]
+        edges = [(first["tableCells"][0], "borderLeft"), (first["tableCells"][-1], "borderRight")] if has_header else []
+        sides = (any(width(c, side) > 0 for r in plain for c in r for side in ("borderLeft", "borderRight")) or any(width(c, side) > 0 for c, side in edges)
+                 or any(width(c, "borderTop") > 0 for c in first["tableCells"]))
         if sides:
             self.requests.append({"updateTableCellStyle": {"tableStartLocation": {"index": start},
                                                            "tableCellStyle": {"borderLeft": none, "borderRight": none, "borderTop": none, "borderBottom": line},
@@ -191,6 +195,16 @@ class Doc:
             self.requests.append({"updateTableCellStyle": {"tableRange": cell_range(0, 0, 1, t["columns"]), "tableCellStyle": {"borderBottom": line},
                                                            "fields": "borderBottom"}})
             self.note("table header row: line below", where)
+
+        # thin light lines divide the columns in the dark header row
+        inner = first["tableCells"][1:] if has_header else []
+        if inner and (sides or any(width(c, "borderLeft") != 0.75 or not same_color(color_of(c.get("tableCellStyle", {}).get("borderLeft") or {}, "color"),
+                                                                                    rgb(self.b["table_header_divider"])) for c in inner)):
+            divider = dict(line, color={"color": {"rgbColor": rgb(self.b["table_header_divider"])}})
+            self.requests.append({"updateTableCellStyle": {"tableRange": cell_range(0, 1, 1, t["columns"] - 1), "tableCellStyle": {"borderLeft": divider},
+                                                           "fields": "borderLeft"}})
+            if not sides:
+                self.note("table header row: lines between the columns", where)
 
         for r, row in enumerate(rows):
             for c, cell in enumerate(row["tableCells"]):

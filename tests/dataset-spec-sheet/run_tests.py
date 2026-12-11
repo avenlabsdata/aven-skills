@@ -270,6 +270,8 @@ def doc_json(heading_color, header_fill, body_font, side_border, margin=None):
     def cell(text, start, fill, bold):
         style = {"backgroundColor": color(fill) if fill else {}, "borderLeft": {"width": pt(side_border)}}
         style["borderBottom"] = {"width": pt(0.75), "color": color(brand["table_border_color"])}
+        if bold and not text.startswith("Spec") and not side_border:  # a light line divides the columns of the header row
+            style["borderLeft"] = {"width": pt(0.75), "color": color(brand["table_header_divider"])}
         return {"startIndex": start - 1, "content": [{"startIndex": start, "endIndex": start + len(text), "paragraph": {
             "elements": [run_of(text, start, brand["font"], brand["table_header_size_pt"] if bold else 10, brand["table_header_text"] if bold else brand["text_color"], bold=bold)],
             "paragraphStyle": {"namedStyleType": "NORMAL_TEXT"}}}], "tableCellStyle": style}
@@ -317,6 +319,11 @@ expect("format: says when the page header is missing", code == 2 and "NOT CORREC
 no_date = json.loads(json.dumps(doc_json(brand["dataset_heading_color"], brand["table_header_fill"], brand["font"], 0)).replace("AVEN LABS | DECEMBER 2026 | CONFIDENTIAL", "AVEN LABS | CONFIDENTIAL"))
 code, log, fixes = fix(no_date)
 expect("format: says when the page header has no date", code == 2 and "NOT CORRECTED: the page header" in log, log)
+no_divider = doc_json(brand["dataset_heading_color"], brand["table_header_fill"], brand["font"], 0)
+for cell_ in no_divider["content"]["tabs"][0]["documentTab"]["body"]["content"][2]["table"]["tableRows"][0]["tableCells"]:
+    cell_["tableCellStyle"]["borderLeft"] = {"width": {"magnitude": 0, "unit": "PT"}}
+code, log, fixes = fix(no_divider)
+expect("format: adds the lines between the columns of the header row", code == 2 and "lines between the columns" in log and len(fixes["requests"]) == 1, log)
 
 print(f"\n{len(fails)} failure(s)")
 sys.exit(1 if fails else 0)

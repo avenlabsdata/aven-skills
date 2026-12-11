@@ -22,6 +22,7 @@
   "table_header_fill": "#12284a",
   "table_header_text": "#ffffff",
   "table_header_size_pt": 8,
+  "table_header_divider": "#ffffff",
   "table_border_color": "#e5e7eb",
   "facts_label_fill": "#f3f6fa",
   "facts_label_text": "#374151",
