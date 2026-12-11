@@ -1,6 +1,6 @@
 """Write the starting section of a dataset that is not in the dataset catalog.
 
-    python3 new_dataset.py --name "Dataset name" --data-type video --out dataset.json [--variants "Device 1,Device 2"]
+    python3 new_dataset.py --name "Dataset name" --data-type video --out dataset.json [--variants "Device 1,Device 2"] [--content-kind open-world]
 
 The output is a `dataset` for the content file, with each standard block and each standard row of the
 data type. Each value is "To be confirmed". Replace a value only with a fact from the user or from a
@@ -24,7 +24,7 @@ OPEN = "To be confirmed"
 OTHER_ROWS = ["Format", "Resolution or size", "Rate", "Units"]  # the general rows of a type with no standard rows
 
 
-def dataset(name, kind, variants):
+def dataset(name, kind, variants, content_kind=None):
     """Return the starting dataset: the standard blocks, with open values."""
     templates = spec_rows.load()
     labels = OTHER_ROWS if kind == spec_rows.OTHER else [row[0] for row in templates[kind]["rows"]]
@@ -36,6 +36,7 @@ def dataset(name, kind, variants):
     return {
         "name": name,
         "data_type": kind,
+        **({"content_kind": content_kind} if content_kind else {}),
         "description": OPEN,
         "blocks": [
             {"type": "table", "title": "Available Hours", "columns": ["Source", "Hours"], "rows": [["Partner 1", OPEN]]},
@@ -51,13 +52,16 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--name", required=True, help="name of the dataset, as it shows in the doc")
     ap.add_argument("--data-type", required=True, choices=kinds, help="selects the standard rows of the Technical Specs table")
+    ap.add_argument("--content-kind", choices=spec_rows.CONTENT_KINDS,
+                    help="open-world (sports, unscripted real-world video) or scripted (cinematic or scripted video). "
+                         "Open-world video can leave out the rows Languages and Dubbing")
     ap.add_argument("--variants", default="", help='names of the variants, with commas, for example "Device 1,Device 2". One column for each')
     ap.add_argument("--out", required=True, help="JSON file to write")
     args = ap.parse_args()
     if not args.name.strip():
         sys.exit("ERROR   the name is empty")
     variants = [v.strip() for v in args.variants.split(",") if v.strip()]
-    result = dataset(args.name.strip(), args.data_type, variants)
+    result = dataset(args.name.strip(), args.data_type, variants, args.content_kind)
     Path(args.out).write_text(json.dumps(result, indent=1))
     rows = len(result["blocks"][1]["rows"]) - 1
     print(f"wrote {args.out}: '{result['name']}', data type '{args.data_type}', {rows} Technical Specs row(s), each value open")

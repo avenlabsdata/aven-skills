@@ -10,6 +10,8 @@ from pathlib import Path
 ROWS_FILE = Path(__file__).resolve().parent.parent / "spec-rows.json"
 OTHER = "other"  # a data type with no standard rows
 SAMPLES = "samples"
+OPEN_WORLD, SCRIPTED = "open-world", "scripted"  # the content kinds of a dataset
+CONTENT_KINDS = (OPEN_WORLD, SCRIPTED)
 
 
 def load(path=None):
@@ -20,12 +22,25 @@ def key(label):
     return re.sub(r"\s+", " ", str(label)).strip().lower()
 
 
-def check(data_type, labels, templates):
+def optional(data_type, templates, content_kind):
+    """Return the keys of the standard rows that a dataset of this content kind can leave out.
+
+    Open-world video (sports, unscripted real-world recordings) can leave out the rows in
+    `open_world_optional`, for example Languages and Dubbing. Scripted or cinematic video, and a
+    dataset with no content kind, must have each standard row.
+    """
+    if content_kind != OPEN_WORLD:
+        return set()
+    return {key(label) for label in templates[data_type].get("open_world_optional", [])}
+
+
+def check(data_type, labels, templates, content_kind=None):
     """Compare the row labels of a Technical Specs table with the standard rows of the data type.
 
     Return (problems, extra labels). The standard rows come first, in order and with the exact label.
     Rows that are not in the standard come after them. The Samples row is last.
     """
+    can_omit = optional(data_type, templates, content_kind)
     standard = [row[0] for row in templates[data_type]["rows"]]
     labels = [str(label).strip() for label in labels]
     problems = []
@@ -35,6 +50,8 @@ def check(data_type, labels, templates):
     found = {key(label): label for label in labels}
     for want in standard:
         if key(want) not in found:
+            if key(want) in can_omit:
+                continue
             problems.append(f"the standard row '{want}' is missing. Write 'To be confirmed' or 'Not applicable' for the value")
         elif found[key(want)] != want:
             problems.append(f"write the label '{found[key(want)]}' as '{want}'")

@@ -277,7 +277,7 @@ def spec_checks_content(content):
             if kind not in templates:
                 out.append(("REVIEW", f"{where}: data type '{kind}' has no standard rows. The rows were not checked"))
                 continue
-            problems, extras = spec_rows.check(kind, [row[0] for row in block.get("rows") or [] if row], templates)
+            problems, extras = spec_rows.check(kind, [row[0] for row in block.get("rows") or [] if row], templates, dataset.get("content_kind"))
             out += [("ERROR", f"{where}: {p}") for p in problems]
             out += [("REVIEW", f"{where}: the row '{e}' is not in the standard rows for '{kind}'") for e in extras]
     return out
@@ -297,9 +297,15 @@ def spec_checks_markdown(tables):
         known = {spec_rows.key(row[0]) for row in templates[kind]["rows"]}
         if spec_rows.key(labels[0]) not in known:
             labels = labels[1:]  # the header row
-        problems, extras = spec_rows.check(kind, labels, templates)
+        # The text of a doc does not give the content kind. A row that only open-world video can leave out gets its own line.
+        problems, extras = spec_rows.check(kind, labels, templates, spec_rows.OPEN_WORLD)
+        strict, _ = spec_rows.check(kind, labels, templates)
         name = f"{where} (data type '{kind}', first row '{labels[0]}')"
         out += [("REVIEW", f"{name}: {p}") for p in problems]
+        left_out = [p.split("'")[1] for p in strict if p not in problems]
+        if left_out:
+            out.append(("REVIEW", f"{name}: the table has no row {', '.join(repr(r) for r in left_out)}. "
+                                  "That is correct for open-world video only. Scripted or cinematic video must have these rows"))
         out += [("REVIEW", f"{name}: the row '{e}' is not in the standard rows") for e in extras]
     return out
 

@@ -90,6 +90,14 @@ Each data type has a fixed list of rows. The list is in
 value. Set `data_type` on the dataset. The script stops when a standard
 row is missing, has another label, or is out of order.
 
+One exception: a dataset with `content_kind` set to `open-world` can
+leave out the rows Languages and Dubbing. Open-world video is sports
+and unscripted real-world recordings, where there is frequently no
+speech track to describe. Scripted or cinematic video must have these
+rows: set `content_kind` to `scripted`, or do not set it. The rows that
+open-world video can leave out are in `open_world_optional` in
+`spec-rows.json`.
+
 | `data_type` | Use for | Block type |
 |---|---|---|
 | `video` | One video stream per file | `facts` |

@@ -79,6 +79,10 @@ Do not use it for these:
    - The catalog has no prices and no delivery timing. Ask the user.
    - Never copy the section "Internal notes" of an entry. The script
      does not read it. That section can name partners.
+   - `content_kind` comes from the field Content kind of the entry:
+     `open-world` or `scripted`. An open-world dataset can leave out
+     the rows Languages and Dubbing. A scripted or cinematic dataset
+     must have them. Do not remove these rows from a scripted dataset.
    - `partners` is the field Partners of the entry: the partner or
      partners that the data comes from. It is internal. Never write a
      partner name in a doc. Write each name on one line of the

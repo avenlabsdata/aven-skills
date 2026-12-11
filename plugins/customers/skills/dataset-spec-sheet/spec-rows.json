@@ -2,53 +2,172 @@
   "video": {
     "name": "Video, one stream per file",
     "rows": [
-      ["Format", "Resolution, codec and container, with shares if mixed. Example: 1080p HEVC (H.265) MP4"],
-      ["Source files", "Original files as received, or transcodes. What is available on request"],
-      ["Aspect ratio", "Ratio and orientation. Example: 16:9 landscape"],
-      ["Frame rate", "The rate or rates, and constant or variable"],
-      ["Interlacing", "Yes or no. If yes, whether the files are delivered deinterlaced"],
-      ["Bit depth and color", "Example: 8-bit SDR"],
-      ["Audio", "Present or not, codec, sample rate, channels"],
-      ["Languages", "Spoken languages, with shares if more than one"],
-      ["Dubbing", "Yes or no"],
-      ["Burned-in subtitles and graphics", "Subtitles, logos, watermarks, lower thirds: none, or what kind"],
-      ["File length", "Typical, minimum and maximum. Full-length files or clips"]
+      [
+        "Format",
+        "Resolution, codec and container, with shares if mixed. Example: 1080p HEVC (H.265) MP4"
+      ],
+      [
+        "Source files",
+        "Original files as received, or transcodes. What is available on request"
+      ],
+      [
+        "Aspect ratio",
+        "Ratio and orientation. Example: 16:9 landscape"
+      ],
+      [
+        "Frame rate",
+        "The rate or rates, and constant or variable"
+      ],
+      [
+        "Interlacing",
+        "Yes or no. If yes, whether the files are delivered deinterlaced"
+      ],
+      [
+        "Bit depth and color",
+        "Example: 8-bit SDR"
+      ],
+      [
+        "Audio",
+        "Present or not, codec, sample rate, channels"
+      ],
+      [
+        "Languages",
+        "Spoken languages, with shares if more than one"
+      ],
+      [
+        "Dubbing",
+        "Yes or no"
+      ],
+      [
+        "Burned-in subtitles and graphics",
+        "Subtitles, logos, watermarks, lower thirds: none, or what kind"
+      ],
+      [
+        "File length",
+        "Typical, minimum and maximum. Full-length files or clips"
+      ]
+    ],
+    "open_world_optional": [
+      "Languages",
+      "Dubbing"
     ]
   },
   "multicam-video": {
     "name": "Multi-camera video",
     "rows": [
-      ["Cameras per scene", "Number or range of synchronized feeds"],
-      ["Camera movement", "Static, or pan, tilt and zoom"],
-      ["Synchronization", "How the feeds are aligned, and to what accuracy"],
-      ["Program feed", "Included or not. With or without graphics"],
-      ["Format", "Resolution, codec and container, with shares if mixed. Example: 1080p HEVC (H.265) MP4"],
-      ["Source files", "Original files as received, or transcodes. What is available on request"],
-      ["Aspect ratio", "Ratio and orientation. Example: 16:9 landscape"],
-      ["Frame rate", "The rate or rates, and constant or variable"],
-      ["Interlacing", "Yes or no. If yes, whether the files are delivered deinterlaced"],
-      ["Bit depth and color", "Example: 8-bit SDR"],
-      ["Audio", "Present or not, codec, sample rate, channels. Which feeds have audio"],
-      ["Languages", "Spoken languages, with shares if more than one"],
-      ["Dubbing", "Yes or no"],
-      ["Burned-in subtitles and graphics", "Subtitles, logos, watermarks, lower thirds: none, or what kind"],
-      ["File length", "Typical, minimum and maximum. Full-length files or clips"]
+      [
+        "Cameras per scene",
+        "Number or range of synchronized feeds"
+      ],
+      [
+        "Camera movement",
+        "Static, or pan, tilt and zoom"
+      ],
+      [
+        "Synchronization",
+        "How the feeds are aligned, and to what accuracy"
+      ],
+      [
+        "Program feed",
+        "Included or not. With or without graphics"
+      ],
+      [
+        "Format",
+        "Resolution, codec and container, with shares if mixed. Example: 1080p HEVC (H.265) MP4"
+      ],
+      [
+        "Source files",
+        "Original files as received, or transcodes. What is available on request"
+      ],
+      [
+        "Aspect ratio",
+        "Ratio and orientation. Example: 16:9 landscape"
+      ],
+      [
+        "Frame rate",
+        "The rate or rates, and constant or variable"
+      ],
+      [
+        "Interlacing",
+        "Yes or no. If yes, whether the files are delivered deinterlaced"
+      ],
+      [
+        "Bit depth and color",
+        "Example: 8-bit SDR"
+      ],
+      [
+        "Audio",
+        "Present or not, codec, sample rate, channels. Which feeds have audio"
+      ],
+      [
+        "Languages",
+        "Spoken languages, with shares if more than one"
+      ],
+      [
+        "Dubbing",
+        "Yes or no"
+      ],
+      [
+        "Burned-in subtitles and graphics",
+        "Subtitles, logos, watermarks, lower thirds: none, or what kind"
+      ],
+      [
+        "File length",
+        "Typical, minimum and maximum. Full-length files or clips"
+      ]
+    ],
+    "open_world_optional": [
+      "Languages",
+      "Dubbing"
     ]
   },
   "handheld-gripper": {
     "name": "Handheld gripper data, one column per device",
     "rows": [
-      ["Cameras per episode", "Count and positions. Example: 3 (1 head, 2 wrist)"],
-      ["Resolution", "Per camera position if they differ"],
-      ["Frame rate", "Example: 30 fps"],
-      ["Video format", "Codec and container"],
-      ["Typical episode length", "Example: 2 minutes"],
-      ["Gripper pose (6-DoF)", "Rate, and whether there is a validity flag"],
-      ["Gripper opening", "Unit and rate"],
-      ["Camera intrinsics", "Provided or not"],
-      ["Camera-to-gripper transform", "Provided or not. Design or calibrated values"],
-      ["IMU", "Streams and rate, or Not included"],
-      ["Camera synchronization", "Method and accuracy"]
+      [
+        "Cameras per episode",
+        "Count and positions. Example: 3 (1 head, 2 wrist)"
+      ],
+      [
+        "Resolution",
+        "Per camera position if they differ"
+      ],
+      [
+        "Frame rate",
+        "Example: 30 fps"
+      ],
+      [
+        "Video format",
+        "Codec and container"
+      ],
+      [
+        "Typical episode length",
+        "Example: 2 minutes"
+      ],
+      [
+        "Gripper pose (6-DoF)",
+        "Rate, and whether there is a validity flag"
+      ],
+      [
+        "Gripper opening",
+        "Unit and rate"
+      ],
+      [
+        "Camera intrinsics",
+        "Provided or not"
+      ],
+      [
+        "Camera-to-gripper transform",
+        "Provided or not. Design or calibrated values"
+      ],
+      [
+        "IMU",
+        "Streams and rate, or Not included"
+      ],
+      [
+        "Camera synchronization",
+        "Method and accuracy"
+      ]
     ]
   }
 }

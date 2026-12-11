@@ -55,7 +55,10 @@ database, the dataset catalog. They are not in this repository, because
 the repository is public and the facts change.
 
 - One entry for each dataset. Fields: Dataset, Data type, Status, Owner,
-  Partners, Last reviewed, Current volume, Volume as of.
+  Partners, Content kind, Last reviewed, Current volume, Volume as of.
+- The field Content kind is `open-world` or `scripted`. Open-world
+  video can leave out the rows Languages and Dubbing. Scripted or
+  cinematic video must have them.
 - The field Partners is internal: the partner or partners that the
   data comes from. The skill never writes it in a doc. It uses the
   names only to check that a doc does not have them.

@@ -457,6 +457,30 @@ code, log, got = catalog(entry_with("## Available Metadata", "## Metadata"))
 expect("catalog: stops when a section is missing", code == 1 and "no section 'Available Metadata'" in log, log)
 code, log, got = catalog(entry_with("| Camera movement | Static positions. Some cameras pan and zoom. |\n", ""))
 expect("catalog: warns when a standard row is missing", code == 0 and any("Camera movement" in w for w in got["warnings"]), log)
+# open-world video can leave out the rows Languages and Dubbing. Scripted video cannot.
+no_speech = "| Languages | To be confirmed |\n| Dubbing | No |\n"
+code, log, got = catalog(entry_with(no_speech, ""))
+expect("content kind: an entry with no content kind must have the rows Languages and Dubbing", code == 0
+       and any("Languages" in w for w in got["warnings"]) and any("Dubbing" in w for w in got["warnings"]), log)
+code, log, got = catalog(entry_with(no_speech, "").copy() | {"text": entry_with(no_speech, "")["text"].replace('"Status":"Approved"', '"Status":"Approved","Content kind":"scripted"')})
+expect("content kind: a scripted entry must have the rows Languages and Dubbing", code == 0 and any("Languages" in w for w in got["warnings"])
+       and got["dataset"]["content_kind"] == "scripted", log)
+open_entry = dict(ENTRY, text=entry_with(no_speech, "")["text"].replace('"Status":"Approved"', '"Status":"Approved","Content kind":"open-world"'))
+code, log, got = catalog(open_entry)
+expect("content kind: an open-world entry can leave out the rows Languages and Dubbing", code == 0 and got["warnings"] == []
+       and got["dataset"]["content_kind"] == "open-world", log)
+full = dict(got["dataset"], blocks=got["dataset"]["blocks"] + [{"type": "text", "title": "Availability and Delivery Timing", "paragraphs": ["The delivery time is to be confirmed."]}])
+code, log, page = build({"customer": "Customer A", "date": "December 2026", "datasets": [full]})
+expect("content kind: the builder accepts an open-world dataset with no Languages row", code == 0 and "Languages" not in page, log)
+code, log, page = build({"customer": "Customer A", "date": "December 2026", "datasets": [dict(full, content_kind="scripted")]})
+expect("content kind: the builder stops on a scripted dataset with no Languages row", code != 0 and "'Languages' is missing" in log, log)
+code, log, page = build({"customer": "Customer A", "date": "December 2026", "datasets": [dict(full, content_kind="sports")]})
+expect("content kind: the builder stops on a content kind that is not known", code != 0 and "content_kind must be one of" in log, log)
+open_entry = dict(ENTRY, text=open_entry["text"].replace("| Camera movement | Static positions. Some cameras pan and zoom. |\n", ""))
+code, log, got = catalog(open_entry)
+expect("content kind: an open-world entry must have the other standard rows", code == 0 and any("Camera movement" in w for w in got["warnings"]), log)
+code, log, got = catalog(entry_with('"Status":"Approved"', '"Status":"Approved","Content kind":"sports"'))
+expect("content kind: stops on a content kind that is not known", code == 1 and "Content kind" in log, log)
 # the starting section of a dataset that is not in the catalog
 NEW = [sys.executable, str(SKILL / "scripts/new_dataset.py")]
 

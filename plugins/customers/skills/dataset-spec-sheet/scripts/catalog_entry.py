@@ -11,6 +11,7 @@ It writes `dataset.json`:
     {"dataset": {...}, "volume": {"text": ..., "as_of": ...}, "partners": [...], "warnings": [...]}
 
 `dataset` has `name`, `data_type`, `description` and the blocks Technical Specs and Available Metadata.
+It has `content_kind` when the entry has the field Content kind (`open-world` or `scripted`).
 Add the blocks Available Hours and Availability and Delivery Timing from the user. `volume` is the
 volume in the catalog. Use it only after the user confirms it.
 `partners` is the field Partners of the entry. It is internal. It is never in `dataset`. Use it only as
@@ -115,6 +116,10 @@ def convert(properties, sections, today, max_age, allow_draft):
     templates = spec_rows.load()
     if kind not in templates and kind != spec_rows.OTHER:
         errors.append(f"the field Data type is '{kind or 'empty'}'. Use one of {', '.join(list(templates) + [spec_rows.OTHER])}")
+    content_kind = (properties.get("Content kind") or "").strip() or None
+    if content_kind is not None and content_kind not in spec_rows.CONTENT_KINDS:
+        errors.append(f"the field Content kind is '{content_kind}'. Use one of {', '.join(spec_rows.CONTENT_KINDS)}, or leave it empty")
+        content_kind = None
     for section in SECTIONS:
         if section not in sections:
             errors.append(f"the entry has no section '{section.title()}'")
@@ -146,7 +151,7 @@ def convert(properties, sections, today, max_age, allow_draft):
     else:  # one column for each variant
         specs = {"type": "table", "title": SPECS_TITLE, "columns": columns, "rows": rows + [["Samples", samples]]}
     if kind != spec_rows.OTHER:
-        problems, extras = spec_rows.check(kind, [r[0] for r in specs["rows"]], templates)
+        problems, extras = spec_rows.check(kind, [r[0] for r in specs["rows"]], templates, content_kind)
         warnings += [f"Technical Specs: {p}" for p in problems]
         warnings += [f"Technical Specs: the row '{e}' is not in the standard rows" for e in extras]
 
@@ -156,6 +161,8 @@ def convert(properties, sections, today, max_age, allow_draft):
         block["intro"] = intro[0]
     dataset = {"name": name, "data_type": kind, "description": description[0] if len(description) == 1 else description,
                "blocks": [specs, block]}
+    if content_kind:
+        dataset["content_kind"] = content_kind
     volume = {"text": unescape(properties.get("Current volume") or ""), "as_of": (properties.get("date:Volume as of:start") or "")[:10]}
     partners = properties.get("Partners") or []
     if isinstance(partners, str):  # Notion gives a multi-select as a JSON list in a string

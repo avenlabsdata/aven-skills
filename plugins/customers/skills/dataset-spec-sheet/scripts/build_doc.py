@@ -102,7 +102,10 @@ def check_specs(dataset, where):
         return [f"{where}: a dataset needs one '{SPECS_TITLE}' block"]
     if kind == spec_rows.OTHER:
         return []
-    problems, _ = spec_rows.check(kind, [row[0] for row in specs[0].get("rows") or [] if row], templates)
+    content_kind = dataset.get("content_kind")
+    if content_kind is not None and content_kind not in spec_rows.CONTENT_KINDS:
+        return [f"{where}: content_kind must be one of {', '.join(spec_rows.CONTENT_KINDS)}, or not set"]
+    problems, _ = spec_rows.check(kind, [row[0] for row in specs[0].get("rows") or [] if row], templates, content_kind)
     return [f"{where}: '{SPECS_TITLE}' for data type '{kind}': {p}" for p in problems]
 
 
