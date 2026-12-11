@@ -18,7 +18,7 @@ Edit `brand.json`. The script reads it on each run.
 | `logo_url` | Public URL of the logo. Empty means no logo. |
 | `logo_width_px`, `logo_height_px` | Size of the logo in the page header. Keep the ratio of the image. |
 | `font`, `body_size_pt` | Body font. Use a font that Google Docs has. |
-| `page_margin_pt` | Left and right page margins. `fix_format.py` sets them, because the Drive converter ignores margins. |
+| `page_margin_pt`, `page_margin_bottom_pt` | Left and right page margins, and the bottom margin. `fix_format.py` sets them, because the Drive converter ignores margins. The top margin stays at the Docs default, because the page header is there. |
 | `heading_font`, `heading_sizes_pt`, `heading_weights` | Heading font, and the sizes and weights of the title, dataset and block headings. Weight 400 is regular, 500 is medium, 700 is bold. |
 | `link_color` | Color of a link. A link is also underlined. |
 | `text_color`, `muted_color` | Body text, and the gray of the header text and the "Prepared for" line. |

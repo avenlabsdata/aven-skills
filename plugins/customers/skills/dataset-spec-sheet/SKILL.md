@@ -116,7 +116,8 @@ Do not use it for these:
    Send the `requests` of `fixes.json` with `update_doc` and
    `writeControl.requiredRevisionId` set to the `revisionId` in the
    file. The requests set the margins, make each table as wide as the
-   text area, and set the label weight.
+   text area, set the label weight, and keep each table row on one
+   page.
 10. **Check the doc.** Read it back. Check that every dataset, table and
    number in the content file is in the doc, and that the header
    has the text and the logo on each page.

@@ -19,6 +19,7 @@
   ],
   "body_size_pt": 10,
   "page_margin_pt": 54,
+  "page_margin_bottom_pt": 54,
   "text_color": "#1f2937",
   "muted_color": "#6b7280",
   "link_color": "#ca922b",

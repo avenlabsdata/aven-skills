@@ -180,6 +180,12 @@ class Doc:
         if specs and len(rows) > 1:
             fill([r["tableCells"][0] for r in rows[1:]], self.b["facts_label_fill"], cell_range(1, 0, t["rows"] - 1, 1), "label column: fill")
 
+        # a row stays on one page: it does not split between two pages
+        if any(not r.get("tableRowStyle", {}).get("preventOverflow") for r in rows):
+            self.requests.append({"updateTableRowStyle": {"tableStartLocation": {"index": start}, "tableRowStyle": {"preventOverflow": True},
+                                                          "fields": "preventOverflow"}})
+            self.note("table: a row can split between two pages", where)
+
         prefer = None
         if facts or specs:  # the label column has a set width; the other columns share the rest
             label = self.b["facts_label_width_pct"]
@@ -235,19 +241,20 @@ class Doc:
                         self.paragraph(p, in_header_row=has_header and r == 0, label_cell=c == 0 and (facts or (specs and r > 0)))
 
     def margins(self):
-        """Set the left and right page margins. Return the width between them, or None when the doc gives no page size."""
+        """Set the left, right and bottom page margins. Return the width between them, or None when the doc gives no page size."""
         want = self.b["page_margin_pt"]
         page_width = ((self.page.get("pageSize") or {}).get("width") or {}).get("magnitude")
         if not page_width:
             return None
-        found = [(self.page.get(side) or {}).get("magnitude", 0) for side in ("marginLeft", "marginRight")]
-        if any(abs(f - want) > 0.5 for f in found):
-            margin = {"magnitude": want, "unit": "PT"}
-            request = {"documentStyle": {"marginLeft": margin, "marginRight": margin}, "fields": "marginLeft,marginRight"}
+        wants = {"marginLeft": want, "marginRight": want, "marginBottom": self.b["page_margin_bottom_pt"]}
+        wrong = {side: w for side, w in wants.items() if abs((self.page.get(side) or {}).get("magnitude", 0) - w) > 0.5}
+        if wrong:
+            request = {"documentStyle": {side: {"magnitude": w, "unit": "PT"} for side, w in wrong.items()}, "fields": ",".join(wrong)}
             if self.tab_id:
                 request["tabId"] = self.tab_id
             self.requests.append({"updateDocumentStyle": request})
-            self.note("page: left and right margins", f"{found[0]:g} pt")
+            first = next(iter(wrong))
+            self.note("page: margins", f"{(self.page.get(first) or {}).get('magnitude', 0):g} pt")
         return page_width - 2 * want
 
     def table_width(self, t, start, where, prefer=None):

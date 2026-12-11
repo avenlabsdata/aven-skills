@@ -287,10 +287,10 @@ def doc_json(heading_color, header_fill, body_font, side_border, margin=None):
             "paragraphStyle": {"namedStyleType": "NORMAL_TEXT"}}}], "tableCellStyle": style}
     margin = brand["page_margin_pt"] if margin is None else margin
     text_width = 612 - 2 * margin
-    page = {"pageSize": {"width": pt(612)}, "marginLeft": pt(margin), "marginRight": pt(margin)}
+    page = {"pageSize": {"width": pt(612)}, "marginLeft": pt(margin), "marginRight": pt(margin), "marginBottom": pt(brand["page_margin_bottom_pt"])}
     table = {"startIndex": 40, "table": {"rows": 2, "columns": 3, "tableStyle": {"tableColumnProperties": [{"width": pt(text_width / 3)}] * 3}, "tableRows": [
-        {"tableRowStyle": {"tableHeader": True}, "tableCells": [cell("Spec\n", 43, header_fill, True), cell("One\n", 49, header_fill, True), cell("Two\n", 54, header_fill, True)]},
-        {"tableCells": [cell("Rate\n", 60, None, False), cell("30\n", 66, None, False), cell("60\n", 70, None, False)]}]}}
+        {"tableRowStyle": {"tableHeader": True, "preventOverflow": True}, "tableCells": [cell("Spec\n", 43, header_fill, True), cell("One\n", 49, header_fill, True), cell("Two\n", 54, header_fill, True)]},
+        {"tableRowStyle": {"preventOverflow": True}, "tableCells": [cell("Rate\n", 60, None, False), cell("30\n", 66, None, False), cell("60\n", 70, None, False)]}]}}
     body = [para("HEADING_2", "1. Dataset\n", 1, brand["heading_font"], 15, heading_color),
             para("HEADING_3", "Available Hours\n", 20, brand["heading_font"], 11, brand["subheading_color"], spaceAbove=pt(14), spaceBelow=pt(4)),
             table, para("NORMAL_TEXT", "Body text.\n", 80, body_font, 10, brand["text_color"])]
@@ -367,6 +367,12 @@ expect("format: gives a link the link color", code == 2 and "foregroundColor" in
 run.update(foregroundColor=color(brand["link_color"]))
 code, log, fixes = fix(linked)
 expect("format: a link in the link color needs no change", code == 0 and fixes["requests"] == [], log)
+# a row that can split between two pages gets the setting that keeps it on one page
+splits = doc_json(brand["dataset_heading_color"], brand["table_header_fill"], brand["font"], 0)
+splits["content"]["tabs"][0]["documentTab"]["body"]["content"][2]["table"]["tableRows"][1]["tableRowStyle"] = {}
+code, log, fixes = fix(splits)
+expect("format: keeps each table row on one page", code == 2 and "split between two pages" in log
+       and [next(iter(r)) for r in fixes["requests"]] == ["updateTableRowStyle"], log)
 
 print(f"\n{len(fails)} failure(s)")
 sys.exit(1 if fails else 0)
