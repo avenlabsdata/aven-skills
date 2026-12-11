@@ -494,6 +494,29 @@ expect("add dataset: one dataset heading and a heading for each block", headings
 expect("add dataset: pins the header row of a table with a header", kinds.count("pinTableHeaderRows") == 2, str(kinds))
 code, log, got = add_dataset(base_doc, dict(starter, name="Dataset"))
 expect("add dataset: stops when the doc has a dataset with the same name", code != 0 and got is None and "has a dataset with this name" in log, log)
+# a new dataset gets a row in the summary table, before the new section
+def summary_doc():
+    doc = doc_json(brand["dataset_heading_color"], brand["table_header_fill"], brand["font"], 0)
+    body = doc["content"]["tabs"][0]["documentTab"]["body"]["content"]
+    cell_ = lambda text, start: {"startIndex": start - 1, "endIndex": start + len(text), "content": [
+        {"startIndex": start, "endIndex": start + len(text), "paragraph": {"elements": [{"startIndex": start, "endIndex": start + len(text), "textRun": {"content": text, "textStyle": {}}}],
+                                                                             "paragraphStyle": {"namedStyleType": "NORMAL_TEXT"}}}], "tableCellStyle": {}}
+    summary = {"startIndex": 200, "endIndex": 240, "table": {"rows": 2, "columns": 2, "tableStyle": {"tableColumnProperties": [{}, {}]}, "tableRows": [
+        {"startIndex": 201, "endIndex": 220, "tableCells": [cell_("DATASET\n", 203), cell_("VOLUME\n", 212)]},
+        {"startIndex": 220, "endIndex": 239, "tableCells": [cell_("1. Dataset\n", 222), cell_("~10 hours\n", 230)]}]}}
+    body.insert(0, summary)
+    return doc
+
+
+code, log, got = add_dataset(summary_doc(), starter)
+reqs = got["requests"] if got else []
+kinds = [next(iter(r)) for r in reqs]
+moved = 1 + 2 * 2 + len("2. Second dataset") + len("To be confirmed")
+expect("add dataset: adds a row to the summary table first", code == 0 and kinds[0] == "insertTableRow"
+       and reqs[0]["insertTableRow"]["tableCellLocation"] == {"tableStartLocation": {"index": 200}, "rowIndex": 1, "columnIndex": 0}
+       and reqs[2]["insertText"] == {"location": {"index": 241}, "text": "2. Second dataset"} and reqs[1]["insertText"]["text"] == "To be confirmed", str(reqs[:3]))
+expect("add dataset: the new section starts after the content that the new row moved",
+       reqs[3]["insertText"]["location"]["index"] == end - 1 + moved and reqs[3]["insertText"]["text"] == "\n2. Second dataset", str(reqs[3]))
 
 print(f"\n{len(fails)} failure(s)")
 sys.exit(1 if fails else 0)

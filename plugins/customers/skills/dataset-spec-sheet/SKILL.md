@@ -6,7 +6,8 @@ description: Create an Aven Labs branded Google Doc that describes one or more d
 # Dataset spec sheet
 
 - **Owner:** the skill maintainer. Set the name in the PR.
-- **Writes to:** Google Drive. The skill creates one new Google Doc in the
+- **Writes to:** Google Drive. The skill creates one new Google Doc, in
+  the shared folder of the config file or, with no folder, in the
   user's Drive. A review corrects the format of the doc that the user
   names. The skill changes no other file, bucket or database.
 - **Reads from:** the dataset catalog in Notion.
@@ -43,7 +44,7 @@ Do not use it for these:
   the user. Then all facts come from the user.
 - The private config file `~/.config/dataset-spec-sheet/config.json`
   (or the folder in `DATASET_SPEC_SHEET_CONFIG_DIR`). It gives the place
-  of the catalog. Copy `config.example.json` to make it. With no config
+  of the catalog and the shared Drive folder for new docs. Copy `config.example.json` to make it. With no config
   file, search Notion for the database "Dataset Catalog" and ask the
   user to confirm that it is the correct one.
 - A shell with `python3`, to run `scripts/build_doc.py`. In a session with
@@ -131,7 +132,12 @@ Do not use it for these:
    its source. Create the
    doc only after the user agrees. The doc goes to a customer.
 8. **Create the doc.** Call the Drive `create_file` tool with
-   `contentMimeType: "text/html"` and the HTML as `textContent`. Title:
+   `contentMimeType: "text/html"` and the HTML as `textContent`. Set
+   `parentId` to `drive_folder_id` of the config file, so that each doc
+   goes to the same shared folder. With no `drive_folder_id`, ask the
+   user for the folder one time. If the user gives none, create the doc
+   in the user's Drive and say where it is. If Drive refuses the folder,
+   create the doc in the user's Drive and tell the user to move it. Title:
    `[<Customer>] Aven Labs Dataset Specs - <Month YYYY>`. This is
    the standard title. Use the customer and the date of the content
    file, for example `[Customer A] Aven Labs Dataset Specs -
@@ -210,8 +216,9 @@ exists, for example to review a new dataset in the same Google Doc.
 5. Complete the format: do step 10 until `fix_format.py` writes 0
    requests.
 6. Read the doc back. Check that the new section has each block.
-7. Tell the user that the summary table has no row for the new dataset.
-   Add the row only when the user asks.
+7. The script adds a row to the summary table for each new dataset.
+   The price and the delivery time in the row are "To be confirmed".
+   Ask the user for them.
 
 The script adds text and tables at the end of the doc. It changes no
 text that exists.

@@ -10,8 +10,10 @@ revision. Then run `fix_format.py` on a new read until it writes 0 requests: thi
 text and the tables, and `fix_format.py` sets the fonts, the colors, the lines and the widths.
 
 The new sections go after the last paragraph of the doc. The number of a new dataset continues the
-numbers in the doc. The script does not change the summary table and does not change text that
-exists. It does not make links: a link in a value stays as text.
+numbers in the doc. When the doc has a summary table, the script adds one row to it for each new
+dataset: the name, the volume of the catalog when the file has one, and "To be confirmed" in the
+other cells. `--summary-only` adds only the rows, for datasets that are in the doc with no row.
+The script does not change text that exists. It does not make links: a link in a value stays as text.
 Standard library only.
 """
 import argparse
@@ -100,6 +102,45 @@ class Writer:
         return self.inserts + self.styles + list(reversed(self.bullets))
 
 
+OPEN = "To be confirmed"
+
+
+def text_of(element):
+    return "".join(r.get("textRun", {}).get("content", "") for r in element.get("paragraph", {}).get("elements", []))
+
+
+def find_summary(body):
+    """Return the summary table: the first table before the first dataset heading, with a header cell "Dataset"."""
+    for el in body:
+        if el.get("paragraph", {}).get("paragraphStyle", {}).get("namedStyleType") == HEADING_2:
+            return None
+        if "table" in el:
+            first = el["table"]["tableRows"][0]["tableCells"][0]
+            if "".join(text_of(p) for p in first["content"]).strip().lower() == "dataset":
+                return el
+    return None
+
+
+def summary_rows(table_el, rows, tab_id):
+    """Return (requests, moved): the requests that add rows below the last row of the summary table, and the
+    number of index units that the content after the table moves."""
+    table = table_el["table"]
+    width, start = table["columns"], table_el["startIndex"]
+    row_end = table["tableRows"][-1]["endIndex"]
+    location = {"index": start, "tabId": tab_id} if tab_id else {"index": start}
+    at = lambda index: {"index": index, "tabId": tab_id} if tab_id else {"index": index}
+    requests, moved = [], 0
+    for n, cells in enumerate(rows):
+        cells = (cells + [OPEN] * width)[:width]
+        requests.append({"insertTableRow": {"tableCellLocation": {"tableStartLocation": location, "rowIndex": table["rows"] - 1 + n, "columnIndex": 0},
+                                            "insertBelow": True}})
+        base = row_end + moved  # the new row starts where the last row ended
+        for c in reversed(range(width)):  # the last cell first
+            requests.append({"insertText": {"location": at(base + 2 + 2 * c), "text": plain(cells[c])}})
+        moved += 1 + 2 * width + sum(u16(plain(c)) for c in cells)
+    return requests, moved
+
+
 def add(writer, dataset, number):
     """Add one dataset: the heading, the description and each block."""
     name = dataset["name"]
@@ -133,7 +174,7 @@ def load_datasets(paths):
         if isinstance(data, dict) and "datasets" in data:
             out += data["datasets"]
         elif isinstance(data, dict) and "dataset" in data:
-            out.append(data["dataset"])
+            out.append(dict(data["dataset"], _volume=(data.get("volume") or {}).get("text") or ""))
         else:
             out.append(data)
     return out
@@ -144,6 +185,7 @@ def main():
     ap.add_argument("doc", help="result of the Docs read_doc tool, saved to a file")
     ap.add_argument("datasets", nargs="+", help="dataset files: the output of catalog_entry.py or new_dataset.py, or {\"datasets\": [...]}")
     ap.add_argument("--out", required=True, help="JSON file to write with the revision and the requests")
+    ap.add_argument("--summary-only", action="store_true", help="add only the rows of the summary table, for datasets that are in the doc")
     args = ap.parse_args()
     raw = json.loads(Path(args.doc).read_text())
     content = raw.get("content", raw)
@@ -156,23 +198,44 @@ def main():
         sys.exit("ERROR   the last paragraph of the doc is a heading or a list item. Add an empty paragraph of normal text at the end. Nothing written.")
     headings = ["".join(r.get("textRun", {}).get("content", "") for r in el["paragraph"]["elements"]).strip() for el in body
                 if el.get("paragraph", {}).get("paragraphStyle", {}).get("namedStyleType") == HEADING_2]
-    have = {re.sub(r"^\d+\.\s*", "", h).lower() for h in headings}
+    number_of = {re.sub(r"^\d+\.\s*", "", h).lower(): (re.match(r"^(\d+)\.", h) or [None, ""])[1] for h in headings}
     datasets = load_datasets(args.datasets)
-    repeated = [d["name"] for d in datasets if d["name"].lower() in have]
-    if repeated:
-        sys.exit(f"ERROR   the doc has a dataset with this name: {', '.join(repeated)}. Nothing written.")
-    writer = Writer(body[-1]["endIndex"], tab_id)
+    summary = find_summary(body)
+    listed = set()
+    if summary:
+        for row in summary["table"]["tableRows"][1:]:
+            listed.add(re.sub(r"^\d+\.\s*", "", "".join(text_of(p) for p in row["tableCells"][0]["content"]).strip()).lower())
     count = len(headings)
     numbered = count + len(datasets) > 1
-    for i, dataset in enumerate(datasets, 1):
-        add(writer, dataset, count + i if numbered else 0)
-    requests = writer.requests()
+
+    if args.summary_only:
+        if not summary:
+            sys.exit("ERROR   the doc has no summary table. Nothing written.")
+        missing = [d["name"] for d in datasets if d["name"].lower() not in number_of]
+        if missing:
+            sys.exit(f"ERROR   the doc has no dataset with this name: {', '.join(missing)}. Nothing written.")
+        todo = [d for d in datasets if d["name"].lower() not in listed]
+        rows = [[(number_of[d["name"].lower()] + ". " if number_of[d["name"].lower()] else "") + d["name"], d.get("_volume") or OPEN] for d in todo]
+        requests, _ = summary_rows(summary, rows, tab_id) if rows else ([], 0)
+    else:
+        repeated = [d["name"] for d in datasets if d["name"].lower() in number_of]
+        if repeated:
+            sys.exit(f"ERROR   the doc has a dataset with this name: {', '.join(repeated)}. Nothing written.")
+        rows = [[(f"{count + i}. " if numbered else "") + d["name"], d.get("_volume") or OPEN] for i, d in enumerate(datasets, 1)]
+        requests, moved = summary_rows(summary, rows, tab_id) if summary else ([], 0)
+        writer = Writer(body[-1]["endIndex"] + moved, tab_id)  # the rows of the summary are before the new sections
+        for i, dataset in enumerate(datasets, 1):
+            add(writer, dataset, count + i if numbered else 0)
+        requests += writer.requests()
     Path(args.out).write_text(json.dumps({"revisionId": content.get("revisionId"), "requests": requests}, separators=(",", ":")))
     print(f"{len(requests)} request(s) written to {args.out} for {len(datasets)} dataset(s). Revision: {content.get('revisionId')}")
     print("Send them in one update_doc call. Then run fix_format.py on a new read until it writes 0 requests.")
     if count == 1 and not re.match(r"^\d+\.", headings[0]):
         print(f"NOTE    the heading '{headings[0]}' has no number. Add '1. ' to it by hand.")
-    print("NOTE    the summary table is not changed. Add a row for each new dataset, or tell the user.")
+    if summary:
+        print(f"INFO    {len(rows)} row(s) added to the summary table. The price and the delivery time are open: ask the user.")
+    else:
+        print("NOTE    the doc has no summary table.")
 
 
 if __name__ == "__main__":

@@ -62,7 +62,8 @@ the repository is public and the facts change.
   only, warns about an entry that was reviewed more than 90 days ago,
   and never reads "Internal notes".
 - The place of the catalog is in the private config file. See
-  `config.example.json`.
+  `config.example.json`. The same file has `drive_folder_id`, the
+  shared Drive folder where the skill creates each new doc.
 - The catalog has no prices and no delivery timing.
 - A dataset that is not in the catalog starts from
   `scripts/new_dataset.py`: the standard blocks and rows, with each

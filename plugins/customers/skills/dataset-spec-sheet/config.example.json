@@ -1,5 +1,6 @@
 {
   "catalog_url": "https://app.notion.com/p/<id of the Dataset Catalog database>",
   "catalog_data_source": "collection://<id of the data source of the catalog>",
-  "catalog_max_age_days": 90
+  "catalog_max_age_days": 90,
+  "drive_folder_id": "<id of the shared Drive folder for spec docs>"
 }
