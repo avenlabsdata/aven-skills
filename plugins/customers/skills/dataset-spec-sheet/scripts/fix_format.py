@@ -98,9 +98,13 @@ class Doc:
             if abs(size - target["size"]) > 0.3 and not muted:
                 want["fontSize"] = {"magnitude": target["size"], "unit": "PT"}
                 fields.append("fontSize")
-            if not style.get("link") and not muted and not same_color(color_of(style), target["color"]):
-                want["foregroundColor"] = {"color": {"rgbColor": target["color"]}}
+            color = rgb(self.b["link_color"]) if style.get("link") else target["color"]  # a link has its own color and an underline
+            if not muted and not same_color(color_of(style), color):
+                want["foregroundColor"] = {"color": {"rgbColor": color}}
                 fields.append("foregroundColor")
+            if style.get("link") and not style.get("underline"):
+                want["underline"] = True
+                fields.append("underline")
             if "bold" in target and bool(style.get("bold")) != target["bold"]:
                 want["bold"] = target["bold"]
                 fields.append("bold")

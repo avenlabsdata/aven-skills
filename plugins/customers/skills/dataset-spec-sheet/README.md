@@ -20,6 +20,7 @@ Edit `brand.json`. The script reads it on each run.
 | `font`, `body_size_pt` | Body font. Use a font that Google Docs has. |
 | `page_margin_pt` | Left and right page margins. `fix_format.py` sets them, because the Drive converter ignores margins. |
 | `heading_font`, `heading_sizes_pt`, `heading_weights` | Heading font, and the sizes and weights of the title, dataset and block headings. Weight 400 is regular, 500 is medium, 700 is bold. |
+| `link_color` | Color of a link. A link is also underlined. |
 | `text_color`, `muted_color` | Body text, and the gray of the header text and the "Prepared for" line. |
 | `heading_color`, `dataset_heading_color`, `subheading_color` | Colors of the title, the dataset headings and the block headings. |
 | `table_header_fill`, `table_header_text`, `table_header_size_pt`, `table_header_divider` | Header row: fill, text color, text size, and the color of the thin lines between its columns. The builder writes the column names in capitals. |

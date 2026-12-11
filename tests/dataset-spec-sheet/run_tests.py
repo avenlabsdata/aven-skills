@@ -357,6 +357,16 @@ for column, share in zip(columns, (0.4, 0.3, 0.3)):
     column["width"] = {"magnitude": text_width * share, "unit": "PT"}
 code, log, fixes = fix(adjusted)
 expect("format: keeps the widths of a table that a person adjusted", not any("updateTableColumnProperties" in r for r in fixes["requests"]), log)
+# a link has the link color and an underline
+linked = doc_json(brand["dataset_heading_color"], brand["table_header_fill"], brand["font"], 0)
+run = linked["content"]["tabs"][0]["documentTab"]["body"]["content"][3]["paragraph"]["elements"][0]["textRun"]["textStyle"]
+run.update(link={"url": "https://example.com/"}, foregroundColor=color("#1155cc"), underline=True)
+code, log, fixes = fix(linked)
+expect("format: gives a link the link color", code == 2 and "foregroundColor" in log and len(fixes["requests"]) == 1
+       and abs(fixes["requests"][0]["updateTextStyle"]["textStyle"]["foregroundColor"]["color"]["rgbColor"]["red"] - int(brand["link_color"][1:3], 16) / 255) < 0.01, log)
+run.update(foregroundColor=color(brand["link_color"]))
+code, log, fixes = fix(linked)
+expect("format: a link in the link color needs no change", code == 0 and fixes["requests"] == [], log)
 
 print(f"\n{len(fails)} failure(s)")
 sys.exit(1 if fails else 0)

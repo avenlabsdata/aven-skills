@@ -176,6 +176,7 @@ class Renderer:
                 f"th{{{cell};text-align:left;font-weight:bold;"
                 f"font-size:{b['table_header_size_pt']}pt;background-color:{b['table_header_fill']};color:{b['table_header_text']}}}"
                 f"td.k{{width:{b['facts_label_width_pct']}%;color:{b['facts_label_text']};background-color:{b['facts_label_fill']}}}"
+                f"a{{color:{b['link_color']};text-decoration:underline}}"
                 f"p.m{{color:{b['muted_color']};margin-bottom:12pt}}"
                 f"p.n{{color:{b['muted_color']};font-size:{b['body_size_pt'] - 1}pt;margin-top:6pt}}")
 
