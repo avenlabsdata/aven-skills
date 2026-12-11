@@ -189,12 +189,20 @@ class Doc:
                                                            "tableCellStyle": {"borderLeft": none, "borderRight": none, "borderTop": none, "borderBottom": line},
                                                            "fields": "borderLeft,borderRight,borderTop,borderBottom"}})
             self.note("table: borders at the sides or the top", where)
-        # the header row has the same thin line below it as each other row: the fill makes it different, not a rule
-        if has_header and not sides and any(width(c, "borderBottom") != 0.75 or not same_color(color_of(c.get("tableCellStyle", {}).get("borderBottom") or {}, "color"),
-                                                                                             rgb(self.b["table_border_color"])) for c in first["tableCells"]):
-            self.requests.append({"updateTableCellStyle": {"tableRange": cell_range(0, 0, 1, t["columns"]), "tableCellStyle": {"borderBottom": line},
+        # a thin light line below each row, and a dark line below the last row to close the table
+        def wrong(c, want_width, want_color):
+            border = c.get("tableCellStyle", {}).get("borderBottom") or {}
+            return abs(width(c, "borderBottom") - want_width) > 0.01 or not same_color(color_of(border, "color"), rgb(want_color))
+        between = any(wrong(c, 0.75, self.b["table_border_color"]) for r in rows[:-1] for c in r["tableCells"])
+        if between and not sides:
+            self.requests.append({"updateTableCellStyle": {"tableStartLocation": {"index": start}, "tableCellStyle": {"borderBottom": line}, "fields": "borderBottom"}})
+            self.note("table: lines between the rows", where)
+        if sides or between or any(wrong(c, 1, self.b["table_end_rule"]) for c in rows[-1]["tableCells"]):
+            end = dict(line, width={"magnitude": 1, "unit": "PT"}, color={"color": {"rgbColor": rgb(self.b["table_end_rule"])}})
+            self.requests.append({"updateTableCellStyle": {"tableRange": cell_range(len(rows) - 1, 0, 1, t["columns"]), "tableCellStyle": {"borderBottom": end},
                                                            "fields": "borderBottom"}})
-            self.note("table header row: line below", where)
+            if not sides and not between:
+                self.note("table: line below the last row", where)
 
         # thin light lines divide the columns in the dark header row
         inner = first["tableCells"][1:] if has_header else []

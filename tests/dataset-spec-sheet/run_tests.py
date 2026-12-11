@@ -269,7 +269,7 @@ def doc_json(heading_color, header_fill, body_font, side_border, margin=None):
     pt = lambda n: {"magnitude": n, "unit": "PT"}
     def cell(text, start, fill, bold):
         style = {"backgroundColor": color(fill) if fill else {}, "borderLeft": {"width": pt(side_border)}}
-        style["borderBottom"] = {"width": pt(0.75), "color": color(brand["table_border_color"])}
+        style["borderBottom"] = {"width": pt(0.75 if bold else 1), "color": color(brand["table_border_color" if bold else "table_end_rule"])}  # the fixture has a header row and a last row
         if bold and not text.startswith("Spec") and not side_border:  # a light line divides the columns of the header row
             style["borderLeft"] = {"width": pt(0.75), "color": color(brand["table_header_divider"])}
         return {"startIndex": start - 1, "content": [{"startIndex": start, "endIndex": start + len(text), "paragraph": {
@@ -324,6 +324,16 @@ for cell_ in no_divider["content"]["tabs"][0]["documentTab"]["body"]["content"][
     cell_["tableCellStyle"]["borderLeft"] = {"width": {"magnitude": 0, "unit": "PT"}}
 code, log, fixes = fix(no_divider)
 expect("format: adds the lines between the columns of the header row", code == 2 and "lines between the columns" in log and len(fixes["requests"]) == 1, log)
+no_end = doc_json(brand["dataset_heading_color"], brand["table_header_fill"], brand["font"], 0)
+for cell_ in no_end["content"]["tabs"][0]["documentTab"]["body"]["content"][2]["table"]["tableRows"][-1]["tableCells"]:
+    cell_["tableCellStyle"]["borderBottom"] = {"width": {"magnitude": 0.75, "unit": "PT"}, "color": color(brand["table_border_color"])}
+code, log, fixes = fix(no_end)
+expect("format: adds the line below the last row of a table", code == 2 and "line below the last row" in log and len(fixes["requests"]) == 1, log)
+gray_lines = doc_json(brand["dataset_heading_color"], brand["table_header_fill"], brand["font"], 0)
+for cell_ in gray_lines["content"]["tabs"][0]["documentTab"]["body"]["content"][2]["table"]["tableRows"][0]["tableCells"]:
+    cell_["tableCellStyle"]["borderBottom"] = {"width": {"magnitude": 0.75, "unit": "PT"}, "color": color("#9ca3af")}
+code, log, fixes = fix(gray_lines)
+expect("format: corrects the color of the lines between the rows", code == 2 and "lines between the rows" in log and len(fixes["requests"]) == 2, log)
 
 print(f"\n{len(fails)} failure(s)")
 sys.exit(1 if fails else 0)
