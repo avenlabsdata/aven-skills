@@ -177,6 +177,15 @@ def price_checks(where, columns, rows):
     return out
 
 
+APPROX_WORD_RE = re.compile(r"\b(about|approximately|approx\.?|around|roughly)\s+(?=[$\d])", re.IGNORECASE)
+
+
+def approx_word_checks(where, rows):
+    """A table uses '~' before a number that is not exact, not a word such as 'About'."""
+    return [("REVIEW", f"{where}: write '~' before a number that is not exact, not a word: {cell.strip()[:40]!r}")
+            for row in rows for cell in row if APPROX_WORD_RE.search(cell)]
+
+
 def label_checks(where, rows):
     seen, out = set(), []
     for row in rows:
@@ -347,7 +356,7 @@ def main():
         findings += heading_checks(headings) + spec_checks_markdown(tables)
     for where, columns, rows in tables:
         findings += column_checks(where, columns, rows) + row_checks(where, columns, rows)
-        findings += price_checks(where, columns, rows) + label_checks(where, rows)
+        findings += price_checks(where, columns, rows) + label_checks(where, rows) + approx_word_checks(where, rows)
     if args.content:
         customer, when = content.get("customer"), content.get("date")
     else:

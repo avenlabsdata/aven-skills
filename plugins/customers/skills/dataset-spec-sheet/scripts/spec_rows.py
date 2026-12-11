@@ -53,6 +53,8 @@ def check(data_type, labels, templates):
 def best_type(labels, templates):
     """Return the data type whose standard rows fit the labels best, or None when no type fits half of its rows."""
     have = {key(label) for label in labels}
-    score = lambda name: len(have & {key(row[0]) for row in templates[name]["rows"]}) / len(templates[name]["rows"])
-    name = max(templates, key=score)
-    return name if score(name) >= 0.5 else None
+    found = lambda name: len(have & {key(row[0]) for row in templates[name]["rows"]})
+    share = lambda name: found(name) / len(templates[name]["rows"])
+    # Two types can fit in full: `multicam-video` has each row of `video`. Then the type with more rows is the better fit.
+    name = max(templates, key=lambda name: (share(name), found(name)))
+    return name if share(name) >= 0.5 else None

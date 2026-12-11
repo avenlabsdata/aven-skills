@@ -1,6 +1,6 @@
 ---
 name: dataset-spec-sheet
-description: Create an Aven Labs branded Google Doc that describes one or more datasets for a customer, in a standard layout. Use when someone asks for a dataset spec sheet, dataset description, dataset proposal, dataset one-pager or "specs for a customer" as a Google Doc, or asks to put dataset descriptions into the Aven template. Also use to review or double-check a spec sheet before it goes to a customer: math in tables, contradictions, partner names. Do not use for delivery READMEs, internal audits, or contracts.
+description: Create an Aven Labs branded Google Doc that describes one or more datasets for a customer, in a standard layout. Use when someone asks for a dataset spec sheet, dataset specs, dataset description, dataset proposal, dataset one-pager or "specs for a customer" as a Google Doc, or asks to put dataset descriptions into the Aven template. Also use to review or double-check a spec sheet before it goes to a customer: math in tables, contradictions, partner names. Do not use for delivery READMEs, internal audits, or contracts.
 ---
 
 # Dataset spec sheet
@@ -98,7 +98,8 @@ Do not use it for these:
 8. **Add the page header.** The header has the company name, the date in
    capitals and "CONFIDENTIAL" at the left, for example
    `AVEN LABS | DECEMBER 2026 | CONFIDENTIAL`. The logo is at the
-   right. The HTML cannot make a page header. Use the Docs `update_doc` tool on the new doc, in two calls:
+   right. The HTML cannot make a page header. Use the Docs `update_doc`
+   tool on the new doc, in two calls:
    - Call 1: `[{"createHeader": {"type": "DEFAULT"}}]`. The reply gives
      a `headerId`.
    - Call 2: the requests in `sheet.html.header.json`, which the script
@@ -107,17 +108,23 @@ Do not use it for these:
 
    The positions in the file are correct only for a header that is new
    and empty. Do not use the file on a doc that has a header.
-9. **Complete the format.** Drive does not set the page margins or the
-   weight of the labels. Read the doc with `read_doc`, save the result,
-   and run:
+9. **Complete the format.** Drive does not convert all of the format.
+   This step is not optional. Read the doc with `read_doc`, save the
+   result, and run:
 
        python3 $SK/scripts/fix_format.py doc.json --out fixes.json
 
    Send the `requests` of `fixes.json` with `update_doc` and
    `writeControl.requiredRevisionId` set to the `revisionId` in the
-   file. The requests set the margins, make each table as wide as the
-   text area, set the label weight, and keep each table row on one
-   page.
+   file. Then read the doc again and run the script again. Repeat
+   until the script writes 0 requests. A new doc needs about 50
+   requests. The requests set these:
+   - The page margins, the table widths and the column widths.
+   - The weight of the dataset headings and of the labels.
+   - The lines between the columns of a header row, and the line below
+     the last row of a table.
+   - The space around block headings, and the color of links.
+   - The setting that keeps a table row on one page.
 10. **Check the doc.** Read it back. Check that every dataset, table and
    number in the content file is in the doc, and that the header
    has the text and the logo on each page.
@@ -134,9 +141,11 @@ spec sheet. The doc can come from this skill or from a person.
 2. Do the two parts of [references/review.md](references/review.md).
 3. Correct the format. See "Format" in `review.md`. This step changes
    fonts, colors, table fills, borders, heading spacing, page margins
-   and table widths in the doc.
-   It never changes text. Skip it when the user asks for a review with
-   no changes.
+   and table widths in the doc. It never changes text.
+   - For a doc that this skill made, correct the format. Skip it when
+     the user asks for a review with no changes.
+   - For a doc that a person made, ask the user first. The step
+     changes each heading and each table in the doc.
 4. Report the findings in the order that `review.md` gives, and say what
    format you corrected. Do not change text or numbers in the doc.
    Change them only when the user says which findings to correct.
@@ -148,13 +157,18 @@ spec sheet. The doc can come from this skill or from a person.
 - `scripts/review_doc.py`: checks table math, repeated labels, partner
   names and internal references, in a content file or in the text of a doc.
 - `scripts/fix_format.py`: compares the format of a doc with
-  `brand.json` and writes the Docs requests that correct it.
+  `brand.json` and writes the Docs requests that correct it. It
+  completes the format of a new doc (step 9).
+- `scripts/spec_rows.py`: reads `spec-rows.json` for the builder and
+  the review.
+- `spec-rows.json`: the standard rows of the Technical Specs table for
+  each data type.
 - `references/review.md`: the review procedure and the checklist for
   contradictions.
 - `brand.json`: company name, logo URL, font and colors. Change the look
   here, not in the script.
 - `assets/aven-logo.png`: the logo. `brand.json` points to its public URL
-  on the `main` branch.
+  on the `main` branch. `assets/aven-logo.svg` is its source file.
 - `references/fields.md`: the fields to give for each data type.
 - `references/content-format.md`: the format of the content file.
 - `references/example-content.json`: a full example with invented values.

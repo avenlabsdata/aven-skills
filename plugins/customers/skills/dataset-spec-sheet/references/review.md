@@ -30,6 +30,7 @@ The script checks these:
 - The doc title against the standard:
   `[<Customer>] Aven Labs Dataset Specs - <Month YYYY>`, with the
   same customer and date as the "Prepared for" line.
+- A word such as "About" before a number in a table. Tables use "~".
 - A row label or a heading that is used two times.
 - Partner names from the `--forbid` file.
 - Bucket paths, email addresses, internal links, local paths, and words
@@ -121,28 +122,37 @@ standard. Correct it. This part needs the Google Docs connector.
 
        python3 $SK/scripts/fix_format.py doc.json --out fixes.json
 
-   The script prints each difference from `brand.json`: fonts, sizes,
-   text colors, table header fills, label column fills, table borders,
-   the space around block headings, the left and right page margins,
-   and the width of each table.
+   The script prints each difference from `brand.json`:
+   - Fonts, sizes, weights and text colors, and the color of links.
+   - Table header fills and label column fills.
+   - The lines of a table: between rows, between the columns of the
+     header row, and below the last row. No side borders.
+   - The space around block headings.
+   - The left, right and bottom page margins.
+   - The width of each table. For a table with columns of equal
+     width, also the width of the label column and of the summary
+     columns.
+   - The setting that keeps a table row on one page.
 3. If there are requests, send the `requests` of `fixes.json` with
    `update_doc`. Set `writeControl.requiredRevisionId` to the
    `revisionId` in the file. If the doc changed after the read, Docs
    rejects the call. Then read the doc again and run the script again.
 4. Run the script again on a new read. Stop when it writes 0 requests.
-   The script writes 40 requests at most in one file.
+   The script writes 100 requests at most in one file.
 
 The script does not correct these. Tell the user:
 
-- A page header that is missing or has no confidential text.
-- The proportions of the columns in a table, and the logo.
+- A page header that is missing, has no confidential text, or has a
+  date that is not the date of the doc.
+- The columns of a table that a person adjusted, and the logo.
 - Column names that are not in capitals. The script does not change
   text.
 - A table that a person made with no header row. The script cannot
   know which row is the header.
 
-Do not correct the format of a doc that this skill did not make, unless
-the user asks. The script changes each heading and each table in it.
+For a doc that this skill did not make, ask the user before you
+correct the format. The script changes each heading and each table in
+it.
 
 ## A second reader
 

@@ -4,14 +4,17 @@
 
 `doc.json` is the result of the Docs `read_doc` tool, saved to a file. The script prints each difference
 and writes `fixes.json`: {"revisionId": ..., "requests": [...]}. Send the requests with `update_doc` and
-`writeControl.requiredRevisionId` set to that revision. The requests change fonts, sizes, colors, table
-fills, table borders, heading spacing, the left and right page margins and the width of each table.
-They never change text. A table keeps the proportions of its columns.
+`writeControl.requiredRevisionId` set to that revision. The requests change fonts, sizes, weights, colors,
+link colors, table fills, table lines, heading spacing, the left, right and bottom page margins, the
+width of each table, and the setting that keeps a table row on one page. They never change text.
+A table that a person adjusted keeps the proportions of its columns. A table with columns of equal
+width gets the width of the label column and of the summary columns from `brand.json`.
 
-Run the script on a new doc too. The Drive converter does not set the page margins or the weight of
-the labels in a facts table.
+Run the script on each new doc. The Drive converter does not set all of the format. Run it again on a
+new read until it writes 0 requests.
 
-The script does not add a page header and does not change text or the logo.
+The script does not add a page header and does not change text or the logo. It says when the page
+header is missing or has another date than the doc.
 Exit code 0 when the format is correct, 2 when there are differences. Standard library only.
 """
 import argparse
@@ -281,6 +284,16 @@ class Doc:
                 "tableColumnProperties": {"width": {"magnitude": width, "unit": "PT"}, "widthType": "FIXED_WIDTH"}, "fields": "width,widthType"}})
         self.note("table: width", where)
 
+    def header_date(self, header_text):
+        """Say when the date in the page header is not the date of the "Prepared for" line."""
+        for el in self.body:
+            text = "".join(r.get("textRun", {}).get("content", "") for r in el.get("paragraph", {}).get("elements", [])).strip()
+            if text.lower().startswith("prepared for") and "," in text:
+                date = text.rsplit(",", 1)[1].strip()
+                if header_text.strip() and date and date.upper() not in header_text.upper():
+                    self.notes.append((f"NOT CORRECTED: the page header does not have the date of the doc ({date}). Correct the header text by hand", ""))
+                return
+
     def run(self):
         self.text_width = self.margins()
         for el in self.body:
@@ -295,6 +308,7 @@ class Doc:
         header_text = " ".join(r.get("textRun", {}).get("content", "") for h in self.headers.values() for e in h.get("content", [])
                                for p in ([e] if "paragraph" in e else [c2 for row in e.get("table", {}).get("tableRows", []) for c in row["tableCells"] for c2 in c["content"]])
                                for r in p.get("paragraph", {}).get("elements", []))
+        self.header_date(header_text)
         pattern = r"\s+".join(re.escape(part).replace(re.escape("{date}"), r"\S.*") for part in self.b["header_text"].split())
         if not re.search(pattern, header_text):
             self.notes.append(("NOT CORRECTED: the page header does not have the confidential text with the date. Add it by hand, or with step 8 of SKILL.md if the doc has no header", ""))
@@ -305,7 +319,7 @@ def main():
     ap.add_argument("doc", help="result of the Docs read_doc tool, saved to a file")
     ap.add_argument("--out", required=True, help="JSON file to write with the revision and the requests")
     ap.add_argument("--brand", default=str(SKILL / "brand.json"))
-    ap.add_argument("--limit", type=int, default=40, help="most requests to write in one file (default 40). Read the doc again and run again for the rest.")
+    ap.add_argument("--limit", type=int, default=100, help="most requests to write in one file (default 100). Read the doc again and run again for the rest.")
     args = ap.parse_args()
     doc = Doc(json.loads(Path(args.doc).read_text()), json.loads(Path(args.brand).read_text()))
     doc.run()

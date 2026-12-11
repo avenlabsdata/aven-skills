@@ -3,7 +3,7 @@
     python3 build_doc.py content.json --out sheet.html [--brand brand.json] [--forbid names.txt] [--no-logo-check]
 
 It writes two files: the HTML of the document body, and `<out>.header.json` with the Docs requests
-for the page header (confidential text at the left, logo at the right).
+for the page header (company, date and "CONFIDENTIAL" at the left, logo at the right).
 
 The content file holds the facts. This script holds the layout and the brand. Upload the HTML with the
 Drive connector (`contentMimeType: text/html`); Drive converts it to a Google Doc.

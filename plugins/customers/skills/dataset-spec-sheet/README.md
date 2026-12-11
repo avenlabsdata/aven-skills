@@ -50,8 +50,9 @@ doc lost its heading font for this reason.
 
 ## Change the fields
 
-Edit `references/fields.md`. Add a section for a new data type there.
-Do not put dataset numbers in this repository.
+Edit `references/fields.md` for the blocks of a dataset. Edit
+`spec-rows.json` for the rows of the Technical Specs table, or to add
+a data type. Do not put dataset numbers in this repository.
 
 ## Review
 
@@ -62,7 +63,9 @@ contradictions between sections, numbers with no source, details that
 identify a partner. Add a check to the script when a review misses an
 error that a script can find.
 
-`scripts/fix_format.py` corrects format that was changed by hand. It
+`scripts/fix_format.py` has two uses. It completes the format of a new
+doc, because the Drive converter does not set all of it (step 9 of
+`SKILL.md`). It also corrects format that was changed by hand. It
 reads the `read_doc` result and compares it with `brand.json`. Docs
 keeps whole point sizes only, so the sizes in `brand.json` are whole
 numbers. A size of 10.5 came back from Docs as 10 and the script

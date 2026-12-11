@@ -373,6 +373,21 @@ splits["content"]["tabs"][0]["documentTab"]["body"]["content"][2]["table"]["tabl
 code, log, fixes = fix(splits)
 expect("format: keeps each table row on one page", code == 2 and "split between two pages" in log
        and [next(iter(r)) for r in fixes["requests"]] == ["updateTableRowStyle"], log)
+# the text of a real Google Doc, as the Drive tool returns it: a multi-camera Technical Specs table with no header row
+DRIVE_DOC = (Path(__file__).parent / "fixtures" / "drive_doc.md").read_text()
+code, log = review(None, DRIVE_DOC, "--customer", "Customer A", "--title", "[Customer A] Aven Labs Dataset Specs - December 2026", *NOW)
+expect("review: finds the multi-camera data type in a Google Doc and keeps its first row", code == 0 and "not in the standard" not in log
+       and "data type" not in log, log)
+code, log = review(None, DRIVE_DOC.replace("\\~700", "About 700"), "--customer", "Customer A", *NOW)
+expect("review: a word before a number in a table of a Google Doc", "write '~' before a number that is not exact, not a word: 'About 700'" in log, log)
+# the date in the page header is the date of the "Prepared for" line
+dated = doc_json(brand["dataset_heading_color"], brand["table_header_fill"], brand["font"], 0)
+dated["content"]["tabs"][0]["documentTab"]["body"]["content"].append(para("NORMAL_TEXT", "Prepared for Customer A, November 2026\n", 100, brand["font"], 10, brand["muted_color"]))
+code, log, fixes = fix(dated)
+expect("format: says when the header date is not the date of the doc", "does not have the date of the doc (November 2026)" in log, log)
+dated["content"]["tabs"][0]["documentTab"]["body"]["content"][-1] = para("NORMAL_TEXT", "Prepared for Customer A, December 2026\n", 100, brand["font"], 10, brand["muted_color"])
+code, log, fixes = fix(dated)
+expect("format: a header with the date of the doc is correct", code == 0 and "NOT CORRECTED" not in log, log)
 
 print(f"\n{len(fails)} failure(s)")
 sys.exit(1 if fails else 0)

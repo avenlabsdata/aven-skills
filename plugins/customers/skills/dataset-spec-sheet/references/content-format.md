@@ -50,6 +50,7 @@ The script writes nothing and exits with code 1 when it finds:
 - An empty string anywhere in the content.
 - Placeholder text: TBD, TODO, XXX, "lorem ipsum", `<...>`, `??`.
 - A row with the wrong number of cells.
+- A table cell with a word such as "About" before a number. Write "~".
 - A "Technical Specs" block with no "Samples" row.
 - A dataset with no "Available Metadata" block.
 - A dataset whose last block is not "Availability and Delivery Timing".
