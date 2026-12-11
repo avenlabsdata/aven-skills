@@ -278,7 +278,7 @@ def doc_json(heading_color, header_fill, body_font, side_border, margin=None):
     """A small read_doc result: a dataset heading, a block heading, a table with a header row, a paragraph, and a page header."""
     pt = lambda n: {"magnitude": n, "unit": "PT"}
     def cell(text, start, fill, bold):
-        style = {"backgroundColor": color(fill) if fill else {}, "borderLeft": {"width": pt(side_border)}}
+        style = {"backgroundColor": color(fill) if fill else {}, "borderLeft": {"width": pt(side_border)}, "borderRight": {"width": pt(0)}, "borderTop": {"width": pt(0)}}
         style["borderBottom"] = {"width": pt(0.75 if bold else 1), "color": color(brand["table_border_color" if bold else "table_end_rule"])}  # the fixture has a header row and a last row
         if bold and not text.startswith("Spec") and not side_border:  # a light line divides the columns of the header row
             style["borderLeft"] = {"width": pt(0.75), "color": color(brand["table_header_divider"])}
@@ -454,6 +454,46 @@ code, log, got = new_dataset("--name", "New data", "--data-type", "other")
 expect("new dataset: says when the type has no standard rows", "no standard rows" in log and [r[0] for r in got["blocks"][1]["rows"]][:2] == ["Format", "Resolution or size"], log)
 code, log, got = new_dataset("--name", "New data", "--data-type", "audio")
 expect("new dataset: stops on a data type that is not known", code != 0 and got is None, log)
+# a table that Docs made has no borders in its style: Docs draws them, and the format step removes them
+plain_table = doc_json(brand["dataset_heading_color"], brand["table_header_fill"], brand["font"], 0)
+for row_ in plain_table["content"]["tabs"][0]["documentTab"]["body"]["content"][2]["table"]["tableRows"]:
+    for cell_ in row_["tableCells"]:
+        for side in ("borderLeft", "borderRight", "borderTop"):
+            cell_["tableCellStyle"].pop(side, None)
+code, log, fixes = fix(plain_table)
+expect("format: removes the borders that Docs draws on a new table", code == 2 and "borders at the sides or the top" in log, log)
+# the requests that add a dataset section at the end of a doc that exists
+ADD = [sys.executable, str(SKILL / "scripts/add_dataset.py")]
+
+
+def add_dataset(doc, dataset):
+    src, data, out = TMP / "doc_add.json", TMP / "dataset_add.json", TMP / "add.json"
+    src.write_text(json.dumps(doc))
+    data.write_text(json.dumps(dataset))
+    out.unlink(missing_ok=True)
+    r = subprocess.run(ADD + [str(src), str(data), "--out", str(out)], capture_output=True, text=True)
+    return r.returncode, r.stdout + r.stderr, json.loads(out.read_text()) if out.exists() else None
+
+
+base_doc = doc_json(brand["dataset_heading_color"], brand["table_header_fill"], brand["font"], 0)
+end = base_doc["content"]["tabs"][0]["documentTab"]["body"]["content"][-1]["endIndex"]
+code, log, starter = new_dataset("--name", "Second dataset", "--data-type", "handheld-gripper", "--variants", "Device 1,Device 2")
+code, log, got = add_dataset(base_doc, starter)
+reqs = got["requests"] if got else []
+kinds = [next(iter(r)) for r in reqs]
+first = reqs[0]["insertText"] if reqs else {}
+expect("add dataset: starts after the last paragraph, with the next number", code == 0 and got["revisionId"] == "rev-1"
+       and first.get("location") == {"index": end - 1} and first.get("text") == "\n2. Second dataset", log)
+expect("add dataset: adds tables, then styles, then bullets last", kinds.count("insertTable") == 2 and kinds[-1] == "createParagraphBullets"
+       and max(i for i, k in enumerate(kinds) if k in ("insertText", "insertTable")) < min(i for i, k in enumerate(kinds) if k not in ("insertText", "insertTable")), str(kinds))
+table_at = kinds.index("insertTable")
+fills = [r["insertText"]["location"]["index"] for r in reqs[table_at + 1:table_at + 5]]
+expect("add dataset: fills the last cell of a table first", fills == sorted(fills, reverse=True) and len(set(fills)) == 4, str(fills))
+headings = [r["updateParagraphStyle"]["paragraphStyle"]["namedStyleType"] for r in reqs if "updateParagraphStyle" in r]
+expect("add dataset: one dataset heading and a heading for each block", headings.count("HEADING_2") == 1 and headings.count("HEADING_3") == 4, str(headings))
+expect("add dataset: pins the header row of a table with a header", kinds.count("pinTableHeaderRows") == 2, str(kinds))
+code, log, got = add_dataset(base_doc, dict(starter, name="Dataset"))
+expect("add dataset: stops when the doc has a dataset with the same name", code != 0 and got is None and "has a dataset with this name" in log, log)
 
 print(f"\n{len(fails)} failure(s)")
 sys.exit(1 if fails else 0)

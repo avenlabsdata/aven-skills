@@ -200,7 +200,10 @@ class Doc:
         line = {"width": {"magnitude": 0.75, "unit": "PT"}, "dashStyle": "SOLID", "color": {"color": {"rgbColor": rgb(self.b["table_border_color"])}}}
         none = {"width": {"magnitude": 0, "unit": "PT"}, "dashStyle": "SOLID", "color": {"color": {"rgbColor": rgb("#ffffff")}}}
         cells = [c for r in rows for c in r["tableCells"]]
-        width = lambda c, side: (c.get("tableCellStyle", {}).get(side) or {}).get("width", {}).get("magnitude", 0) or 0
+        def width(c, side):
+            """Width of one border of a cell. A cell with no border in its style has the border that Docs draws: 1 pt, black."""
+            border = c.get("tableCellStyle", {}).get(side)
+            return 1 if border is None else (border.get("width", {}).get("magnitude", 0) or 0)
         # Docs keeps the line between two rows as the top border of the lower row, so only the first row can have a wrong top border
         # the lines between the cells of the header row are not side borders: see the divider below
         plain = [r["tableCells"] for r in (rows[1:] if has_header else rows)]
@@ -208,9 +211,13 @@ class Doc:
         sides = (any(width(c, side) > 0 for r in plain for c in r for side in ("borderLeft", "borderRight")) or any(width(c, side) > 0 for c, side in edges)
                  or any(width(c, "borderTop") > 0 for c in first["tableCells"]))
         if sides:
+            # Two requests. The line between two rows is the bottom border of one row and the top border of the next.
+            # In one request, the top border with no width removes that line. The second request puts it back.
             self.requests.append({"updateTableCellStyle": {"tableStartLocation": {"index": start},
-                                                           "tableCellStyle": {"borderLeft": none, "borderRight": none, "borderTop": none, "borderBottom": line},
-                                                           "fields": "borderLeft,borderRight,borderTop,borderBottom"}})
+                                                           "tableCellStyle": {"borderLeft": none, "borderRight": none, "borderTop": none},
+                                                           "fields": "borderLeft,borderRight,borderTop"}})
+            self.requests.append({"updateTableCellStyle": {"tableStartLocation": {"index": start}, "tableCellStyle": {"borderBottom": line},
+                                                           "fields": "borderBottom"}})
             self.note("table: borders at the sides or the top", where)
         # a thin light line below each row, and a dark line below the last row to close the table
         def wrong(c, want_width, want_color):
@@ -267,7 +274,11 @@ class Doc:
         so it gets the `prefer` widths (percent of the text width) when there is one for each column.
         """
         widths = [(c.get("width") or {}).get("magnitude") for c in t.get("tableStyle", {}).get("tableColumnProperties", [])]
-        if not self.text_width or not widths or not all(widths):
+        if not self.text_width or not widths:
+            return
+        if not any(widths):  # a table that Docs made has no widths: its columns are equal and it is as wide as the text area
+            widths = [self.text_width / len(widths)] * len(widths)
+        elif not all(widths):
             return
         if prefer and len(prefer) == len(widths) and len(widths) > 1 and max(widths) - min(widths) < 0.5:
             target = [self.text_width * p / sum(prefer) for p in prefer]

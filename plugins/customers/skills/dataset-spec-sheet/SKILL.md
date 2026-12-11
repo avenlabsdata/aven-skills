@@ -191,6 +191,31 @@ spec sheet. The doc can come from this skill or from a person.
    format you corrected. Do not change text or numbers in the doc.
    Change them only when the user says which findings to correct.
 
+## Add a dataset to a doc that exists
+
+Use this section when the user asks to add a dataset to a spec doc that
+exists, for example to review a new dataset in the same Google Doc.
+
+1. Get the dataset: `catalog_entry.py` for a dataset in the catalog
+   (step 2), or `new_dataset.py` for a new one.
+2. Read the doc with the Docs `read_doc` tool. Save the result to a file.
+3. Run:
+
+       python3 $SK/scripts/add_dataset.py doc.json dataset.json --out requests.json
+
+   The script stops when the doc has a dataset with the same name.
+4. Send the `requests` of `requests.json` in one `update_doc` call. Set
+   `writeControl.requiredRevisionId` to the `revisionId` in the file.
+   Add one dataset in one call. Read the doc again before the next one.
+5. Complete the format: do step 10 until `fix_format.py` writes 0
+   requests.
+6. Read the doc back. Check that the new section has each block.
+7. Tell the user that the summary table has no row for the new dataset.
+   Add the row only when the user asks.
+
+The script adds text and tables at the end of the doc. It changes no
+text that exists.
+
 ## Move a dataset to the catalog
 
 Use this section when the user says that a dataset section in a Google
@@ -235,6 +260,8 @@ in Notion.
   in Notion to a dataset for the content file.
 - `scripts/new_dataset.py`: writes the starting section of a dataset
   that is not in the catalog.
+- `scripts/add_dataset.py`: writes the Docs requests that add a dataset
+  section at the end of a doc that exists.
 - `config.example.json`: the form of the private config file.
 - `scripts/spec_rows.py`: reads `spec-rows.json` for the builder and
   the review.
