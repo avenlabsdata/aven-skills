@@ -388,6 +388,31 @@ expect("format: says when the header date is not the date of the doc", "does not
 dated["content"]["tabs"][0]["documentTab"]["body"]["content"][-1] = para("NORMAL_TEXT", "Prepared for Customer A, December 2026\n", 100, brand["font"], 10, brand["muted_color"])
 code, log, fixes = fix(dated)
 expect("format: a header with the date of the doc is correct", code == 0 and "NOT CORRECTED" not in log, log)
+# each "To be confirmed" has a highlight, so that a person finds it before the doc goes out
+code, log, page = build(edited(lambda c: c["datasets"][0]["blocks"][-1].update(paragraphs=["The delivery time is to be confirmed."])))
+expect("build: an open value has the highlight", code == 0 and 'to be confirmed</span>' in page and f"span.o{{background-color:{BRAND['open_value_highlight']}}}" in page, log)
+good = lambda: doc_json(brand["dataset_heading_color"], brand["table_header_fill"], brand["font"], 0)
+body_of = lambda d: d["content"]["tabs"][0]["documentTab"]["body"]["content"]
+shade = {"backgroundColor": color(brand["open_value_highlight"])}
+plain = good()
+body_of(plain)[-1] = para("NORMAL_TEXT", "Size: To be confirmed.\n", 80, brand["font"], 10, brand["text_color"])
+code, log, fixes = fix(plain)
+got = fixes["requests"][0]["updateTextStyle"] if fixes["requests"] else {}
+expect("format: gives an open value the highlight", code == 2 and len(fixes["requests"]) == 1 and got["range"] == {"startIndex": 86, "endIndex": 101}
+       and got["fields"] == "backgroundColor" and "open value: highlight" in log, log + str(fixes["requests"]))
+lit = good()
+body_of(lit)[-1] = {"startIndex": 80, "endIndex": 102, "paragraph": {"paragraphStyle": {"namedStyleType": "NORMAL_TEXT"}, "elements": [
+    run_of("Size: ", 80, brand["font"], 10, brand["text_color"], bold=False), run_of("To be confirmed", 86, brand["font"], 10, brand["text_color"], bold=False, **shade),
+    run_of(".\n", 101, brand["font"], 10, brand["text_color"], bold=False)]}}
+code, log, fixes = fix(lit)
+expect("format: an open value with the highlight needs no change", code == 0 and fixes["requests"] == [], log)
+stale = good()
+body_of(stale)[-1] = {"startIndex": 80, "endIndex": 88, "paragraph": {"paragraphStyle": {"namedStyleType": "NORMAL_TEXT"}, "elements": [
+    run_of("25 fps.\n", 80, brand["font"], 10, brand["text_color"], bold=False, **shade)]}}
+code, log, fixes = fix(stale)
+got = fixes["requests"][0]["updateTextStyle"] if fixes["requests"] else {}
+expect("format: removes the highlight from a value that is not open", code == 2 and got.get("textStyle") == {} and got.get("fields") == "backgroundColor"
+       and got["range"] == {"startIndex": 80, "endIndex": 87}, log + str(fixes["requests"]))
 # an entry of the dataset catalog in Notion becomes a dataset for the content file
 CATALOG = [sys.executable, str(SKILL / "scripts/catalog_entry.py")]
 ENTRY = json.loads((Path(__file__).parent / "fixtures" / "catalog_entry.txt").read_text())

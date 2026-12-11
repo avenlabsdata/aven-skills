@@ -30,6 +30,7 @@ TIMING_TITLE = "Availability and Delivery Timing"
 PLACEHOLDER_RE = re.compile(r"\b(TBD|TODO|XXX+|lorem ipsum|placeholder)\b|<[a-z_ ]+>|\?\?+", re.IGNORECASE)
 LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)|(https?://[^\s<]+[^\s<.,;:)])")
 BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
+OPEN_RE = re.compile(r"(to be confirmed)(?![^<]*>)", re.IGNORECASE)
 
 
 def inline(text):
@@ -42,7 +43,8 @@ def inline(text):
         out.append(f'<a href="{html.escape(url)}">{html.escape(label)}</a>')
         pos = m.end()
     out.append(html.escape(text[pos:]))
-    return BOLD_RE.sub(r"<b>\1</b>", "".join(out))
+    # "To be confirmed" has a highlight, so that a person finds each open value before the doc goes out.
+    return OPEN_RE.sub(r'<span class="o">\1</span>', BOLD_RE.sub(r"<b>\1</b>", "".join(out)))
 
 
 def strings(node, path):
@@ -177,6 +179,7 @@ class Renderer:
                 f"font-size:{b['table_header_size_pt']}pt;background-color:{b['table_header_fill']};color:{b['table_header_text']}}}"
                 f"td.k{{width:{b['facts_label_width_pct']}%;color:{b['facts_label_text']};background-color:{b['facts_label_fill']}}}"
                 f"a{{color:{b['link_color']};text-decoration:underline}}"
+                f"span.o{{background-color:{b['open_value_highlight']}}}"
                 f"p.m{{color:{b['muted_color']};margin-bottom:12pt}}"
                 f"p.n{{color:{b['muted_color']};font-size:{b['body_size_pt'] - 1}pt;margin-top:6pt}}")
 

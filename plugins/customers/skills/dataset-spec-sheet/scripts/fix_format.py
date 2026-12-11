@@ -5,7 +5,7 @@
 `doc.json` is the result of the Docs `read_doc` tool, saved to a file. The script prints each difference
 and writes `fixes.json`: {"revisionId": ..., "requests": [...]}. Send the requests with `update_doc` and
 `writeControl.requiredRevisionId` set to that revision. The requests change fonts, sizes, weights, colors,
-link colors, table fills, table lines, heading spacing, the left, right and bottom page margins, the
+link colors, the highlight of each "To be confirmed", table fills, table lines, heading spacing, the left, right and bottom page margins, the
 width of each table, and the setting that keeps a table row on one page. They never change text.
 A table that a person adjusted keeps the proportions of its columns. A table with columns of equal
 width gets the width of the label column and of the summary columns from `brand.json`.
@@ -25,6 +25,7 @@ from pathlib import Path
 
 SKILL = Path(__file__).resolve().parent.parent
 SPECS_TITLE = "Technical Specs"
+OPEN_RE = re.compile(r"to be confirmed", re.IGNORECASE)
 H3_SPACE = (14, 4)  # points above and below a block heading
 
 
@@ -53,6 +54,7 @@ class Doc:
         self.named = {s["namedStyleType"]: s.get("textStyle", {}) for s in tab.get("namedStyles", {}).get("styles", [])}
         self.b = brand
         self.requests, self.notes, self.clean_run, self.last_heading = [], [], False, ""
+        self.highlights = []
         self.seen_dataset = False
         h1, h2, h3 = brand["heading_sizes_pt"]
         w1, w2, w3 = brand["heading_weights"]
@@ -128,6 +130,8 @@ class Doc:
             if fields:
                 self.add_text(start, end, want, ",".join(fields))
                 self.note(f"{kind.replace('_', ' ').lower()} text: {', '.join(fields)}", text[:40])
+        if kind == "NORMAL_TEXT" and not in_header_row:
+            self.open_values(para)
         if kind == "HEADING_3":
             ps = para.get("paragraphStyle", {})
             above, below = (ps.get("spaceAbove") or {}).get("magnitude"), (ps.get("spaceBelow") or {}).get("magnitude")
@@ -137,6 +141,38 @@ class Doc:
                     "paragraphStyle": {"spaceAbove": {"magnitude": H3_SPACE[0], "unit": "PT"}, "spaceBelow": {"magnitude": H3_SPACE[1], "unit": "PT"}},
                     "fields": "spaceAbove,spaceBelow"}})
                 self.note("block heading: space above and below", text[:40])
+
+    def open_values(self, para):
+        """Give each "To be confirmed" the highlight. Remove the highlight from text that is not an open value."""
+        runs = [r for r in para["elements"] if r.get("textRun")]
+        text = "".join(r["textRun"]["content"] for r in runs)
+        index = lambda pos: runs[0]["startIndex"] + len(text[:pos].encode("utf-16-le")) // 2
+        shade = rgb(self.b["open_value_highlight"])
+
+        def change(start, end, style):
+            last = self.highlights[-1]["updateTextStyle"] if self.highlights else None
+            # open values in cells that are side by side have 1 to 3 positions between them (the cell and row marks)
+            if last and style and last["textStyle"] == style and 0 <= index(start) - last["range"]["endIndex"] <= 3:
+                last["range"]["endIndex"] = index(end)
+            else:
+                self.highlights.append({"updateTextStyle": {"range": {"startIndex": index(start), "endIndex": index(end)},
+                                                            "textStyle": style, "fields": "backgroundColor"}})
+
+        lit, pos = [], 0  # for each character: does it have the highlight
+        for r in runs:
+            on = same_color(color_of(r["textRun"].get("textStyle", {}), "backgroundColor"), shade)
+            lit += [on] * len(r["textRun"]["content"])
+        for found in OPEN_RE.finditer(text):
+            if not all(lit[found.start():found.end()]):
+                change(found.start(), found.end(), {"backgroundColor": {"color": {"rgbColor": shade}}})
+                self.note("open value: highlight", text.strip()[:40])
+            if any(lit[pos:found.start()]) and text[pos:found.start()].strip():
+                change(pos, found.start(), {})
+                self.note("highlight on text that is not an open value: removed", text.strip()[:40])
+            pos = found.end()
+        if any(lit[pos:]) and text[pos:].strip():
+            change(pos, len(text.rstrip("\n")), {})
+            self.note("highlight on text that is not an open value: removed", text.strip()[:40])
 
     def add_text(self, start, end, style, fields):
         """Add a text style request. Join it with the request before it when the two touch and are the same."""
@@ -316,6 +352,7 @@ class Doc:
                     self.last_heading = "".join(r.get("textRun", {}).get("content", "") for r in el["paragraph"]["elements"]).strip().lower()
             elif "table" in el:
                 self.table(el)
+        self.requests += self.highlights
         header_text = " ".join(r.get("textRun", {}).get("content", "") for h in self.headers.values() for e in h.get("content", [])
                                for p in ([e] if "paragraph" in e else [c2 for row in e.get("table", {}).get("tableRows", []) for c in row["tableCells"] for c2 in c["content"]])
                                for r in p.get("paragraph", {}).get("elements", []))

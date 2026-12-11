@@ -94,6 +94,10 @@ Do not use it for these:
    catalog does not give, find the value in the source. Obey these rules:
    - Never write a number or spec that has no source. Never estimate.
    - If a value is not known, write "To be confirmed" or remove the row.
+     Write these exact words. The doc shows each "To be confirmed" with
+     a yellow highlight, so that a person finds it before the doc goes
+     to the customer. `fix_format.py` adds the highlight, and removes
+     it when a value replaces the words.
      Tell the user which fields are open.
    - Do not write how we got a number. Do not write "measured",
      "reported", "on the files we hold", "on the sample reviewed", or
@@ -177,6 +181,8 @@ Do not use it for these:
    number in the content file is in the doc, and that the header
    has the text and the logo on each page.
 12. **Give the user the link.** List the fields marked "To be confirmed".
+    Say that each one has a yellow highlight in the doc, and that the
+    doc is ready for the customer only when no highlight remains.
    Do not share the doc with anyone. The user shares it.
 
 ## Review

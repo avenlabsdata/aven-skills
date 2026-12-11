@@ -23,6 +23,7 @@
   "text_color": "#1f2937",
   "muted_color": "#6b7280",
   "link_color": "#ca922b",
+  "open_value_highlight": "#fde68a",
   "heading_color": "#12182f",
   "dataset_heading_color": "#12182f",
   "subheading_color": "#23304f",
