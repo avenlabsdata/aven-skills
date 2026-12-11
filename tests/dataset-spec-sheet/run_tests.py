@@ -72,6 +72,7 @@ BAD = {
     "empty value": lambda c: c["datasets"][0]["blocks"][1]["rows"].__setitem__(0, ["Format", " "]),
     "placeholder TBD": lambda c: c["datasets"][0]["blocks"][1]["rows"].__setitem__(0, ["Format", "TBD"]),
     "placeholder brackets": lambda c: c["datasets"][0].update(description="Delivered to <bucket>."),
+    "word before a number in a table": lambda c: c["datasets"][0]["blocks"][0]["rows"].__setitem__(0, ["Partner 1", "3 to 4", "190", "About 700"]),
     "wrong cell count": lambda c: c["datasets"][0]["blocks"][0]["rows"].append(["Partner 3", "4", "20"]),
     "specs facts without samples": lambda c: c["datasets"][0]["blocks"][1]["rows"].pop(),
     "specs table without samples": lambda c: c["datasets"][1]["blocks"][0]["rows"].pop(),
@@ -162,7 +163,7 @@ code, log = review(EXAMPLE)
 expect("review: says when names were not checked", "partner names were not checked" in log, log)
 
 code, log = review(with_table(["Sport", "Court-hours", "Camera-hours"],
-                              [["Padel", "12,578", "About 24,800"], ["Pickleball", "10,751", "About 21,000"], ["Total", "23,329", "About 45,800"]]))
+                              [["Padel", "12,578", "~24,800"], ["Pickleball", "10,751", "~21,000"], ["Total", "23,329", "~45,800"]]))
 expect("review: correct totals pass, rounded values included", code == 0 and "ERROR" not in log, log)
 code, log = review(with_table(["Sport", "Court-hours"], [["Padel", "12,578"], ["Pickleball", "10,751"], ["Total", "24,329"]]))
 expect("review: wrong total row", code == 1 and "rows add to 23,329, the total row says 24,329" in log, log)
@@ -175,10 +176,10 @@ expect("review: total column ignores the count column", "row 'C': 'Film hours' +
 code, log = review(with_table(["Task", "Share of hours"], [["Bedroom", "54%"], ["Kitchen", "21%"], ["Desk", "13%"]]))
 expect("review: shares do not add to 100%", code == 1 and "adds to 88%" in log, log)
 
-good_price = edited(lambda c: c["summary"]["rows"].__setitem__(0, ["1. Multicam studio video", "About 1,550 camera-hours and 247 program hours", "$1.75 / camera-min", "About $188,685", "1 week"]))
+good_price = edited(lambda c: c["summary"]["rows"].__setitem__(0, ["1. Multicam studio video", "~1,550 camera-hours and 247 program hours", "$1.75 / camera-min", "~$188,685", "1 week"]))
 code, log = review(good_price)
 expect("review: price per minute times hours passes", code == 0 and "ERROR" not in log, log)
-bad_price = edited(lambda c: c["summary"]["rows"].__setitem__(0, ["1. Multicam studio video", "About 1,100 camera-hours", "$95 / camera-hour", "About $140,500", "1 week"]))
+bad_price = edited(lambda c: c["summary"]["rows"].__setitem__(0, ["1. Multicam studio video", "~1,100 camera-hours", "$95 / camera-hour", "~$140,500", "1 week"]))
 code, log = review(bad_price)
 expect("review: price times volume is wrong", code == 1 and "gives $104,500" in log and "$140,500" in log, log)
 

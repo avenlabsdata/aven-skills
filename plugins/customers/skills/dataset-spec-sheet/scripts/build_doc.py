@@ -104,6 +104,15 @@ def check_specs(dataset, where):
     return [f"{where}: '{SPECS_TITLE}' for data type '{kind}': {p}" for p in problems]
 
 
+APPROX_WORD_RE = re.compile(r"\b(about|approximately|approx\.?|around|roughly)\s+(?=[$\d])", re.IGNORECASE)
+
+
+def approx_words(rows, where):
+    """Return the table cells that have a word such as 'About' before a number. Tables use '~'."""
+    return [f"{where}.rows[{i}]: write '~' before a number that is not exact, not a word: {cell[:40]!r}"
+            for i, row in enumerate(rows) for cell in row if isinstance(cell, str) and APPROX_WORD_RE.search(cell)]
+
+
 def check_block(block, where):
     """Return the problems in one block."""
     kind = block.get("type")
@@ -115,11 +124,11 @@ def check_block(block, where):
             return [f"{where}: a table needs columns and rows"]
         # a row of two cells is a label and one value that spans the other columns
         bad = [f"{where}.rows[{i}]: {len(r)} cells, {len(columns)} columns" for i, r in enumerate(rows) if len(r) not in (len(columns), 2)]
-        return bad + samples_row(block, where)
+        return bad + approx_words(rows, where) + samples_row(block, where)
     if kind == "facts":
         rows = block.get("rows") or []
         bad = [f"{where}.rows[{i}]: a facts row is [label, value]" for i, r in enumerate(rows) if len(r) != 2]
-        return bad or (samples_row(block, where) if rows else [f"{where}: a facts block needs rows"])
+        return bad or approx_words(rows, where) or (samples_row(block, where) if rows else [f"{where}: a facts block needs rows"])
     if kind == "list" and not block.get("items"):
         return [f"{where}: a list needs items"]
     if kind == "text" and not block.get("paragraphs"):
