@@ -243,7 +243,7 @@ def customer_checks(customer, when, text, expected, others, today):
 
 
 def title_checks(title, brand, customer, when):
-    """The title of the Google Doc: "[<Customer>] <Company> Dataset Spec Sheet - <Month YYYY>"."""
+    """The title of the Google Doc: "[<Customer>] <Company> Dataset Specs - <Month YYYY>"."""
     name = brand["default_title"].format(company=brand["company"])
     pattern = brand["doc_title"].format(customer="<Customer>", title=name, date="<Month YYYY>")
     m = re.fullmatch(r"\[(.+)\] " + re.escape(name) + r" - ([A-Za-z]+ \d{4})", title.strip())

@@ -28,7 +28,7 @@ The script checks these:
   wrong order, and rows that are not in the standard. For a Google Doc,
   the script finds the data type from the row labels.
 - The doc title against the standard:
-  `[<Customer>] Aven Labs Dataset Spec Sheet - <Month YYYY>`, with the
+  `[<Customer>] Aven Labs Dataset Specs - <Month YYYY>`, with the
   same customer and date as the "Prepared for" line.
 - A row label or a heading that is used two times.
 - Partner names from the `--forbid` file.

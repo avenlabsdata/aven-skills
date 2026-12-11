@@ -9,7 +9,7 @@ The content file is JSON. `scripts/build_doc.py` turns it into HTML.
 |---|---|---|
 | `customer` | yes | Customer name as shown in the doc. |
 | `date` | yes | Month and year, for example "December 2026". |
-| `title` | no | Document title. Default: "Aven Labs Dataset Spec Sheet". |
+| `title` | no | Document title. Default: "Aven Labs Dataset Specs". |
 | `summary` | no | One table before the datasets: `columns` and `rows`. |
 | `datasets` | yes | List of datasets, in document order. |
 
