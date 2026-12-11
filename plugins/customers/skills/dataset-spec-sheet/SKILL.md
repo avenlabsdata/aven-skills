@@ -223,6 +223,29 @@ exists, for example to review a new dataset in the same Google Doc.
 The script adds text and tables at the end of the doc. It changes no
 text that exists.
 
+## Update a dataset section in a doc
+
+Use this section when the facts of a dataset changed and the doc that
+exists must show them, for example after a catalog entry was edited.
+
+1. Get the dataset: `catalog_entry.py` for a dataset in the catalog, or
+   a dataset file with the new values.
+2. Read the doc with the Docs `read_doc` tool. Save the result to a file.
+3. Run:
+
+       python3 $SK/scripts/update_dataset.py doc.json dataset.json --out requests.json
+
+   The script prints each change. Show the changes to the user before
+   you send them.
+4. Send the `requests` of `requests.json` in one `update_doc` call, in
+   the order of the file. Set `writeControl.requiredRevisionId` to the
+   `revisionId` in the file.
+5. Read the doc again and run the script again. It must write 0
+   requests. Then do step 10 until `fix_format.py` writes 0 requests.
+6. Tell the user each `NOT CHANGED` line. The script does not change a
+   heading, a row that is only in the doc, or a block that the doc
+   does not have.
+
 ## Move a dataset to the catalog
 
 Use this section when the user says that a dataset section in a Google
@@ -269,6 +292,8 @@ in Notion.
   that is not in the catalog.
 - `scripts/add_dataset.py`: writes the Docs requests that add a dataset
   section at the end of a doc that exists.
+- `scripts/update_dataset.py`: writes the Docs requests that update a
+  dataset section of a doc from a dataset file.
 - `config.example.json`: the form of the private config file.
 - `scripts/spec_rows.py`: reads `spec-rows.json` for the builder and
   the review.

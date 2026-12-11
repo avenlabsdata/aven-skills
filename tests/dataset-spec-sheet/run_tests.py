@@ -289,8 +289,8 @@ def doc_json(heading_color, header_fill, body_font, side_border, margin=None):
     text_width = 612 - 2 * margin
     page = {"pageSize": {"width": pt(612)}, "marginLeft": pt(margin), "marginRight": pt(margin), "marginBottom": pt(brand["page_margin_bottom_pt"])}
     table = {"startIndex": 40, "table": {"rows": 2, "columns": 3, "tableStyle": {"tableColumnProperties": [{"width": pt(text_width / 3)}] * 3}, "tableRows": [
-        {"tableRowStyle": {"tableHeader": True, "preventOverflow": True}, "tableCells": [cell("Spec\n", 43, header_fill, True), cell("One\n", 49, header_fill, True), cell("Two\n", 54, header_fill, True)]},
-        {"tableRowStyle": {"preventOverflow": True}, "tableCells": [cell("Rate\n", 60, None, False), cell("30\n", 66, None, False), cell("60\n", 70, None, False)]}]}}
+        {"startIndex": 41, "endIndex": 58, "tableRowStyle": {"tableHeader": True, "preventOverflow": True}, "tableCells": [cell("Spec\n", 43, header_fill, True), cell("One\n", 49, header_fill, True), cell("Two\n", 54, header_fill, True)]},
+        {"startIndex": 58, "endIndex": 73, "tableRowStyle": {"preventOverflow": True}, "tableCells": [cell("Rate\n", 60, None, False), cell("30\n", 66, None, False), cell("60\n", 70, None, False)]}]}}
     body = [para("HEADING_2", "1. Dataset\n", 1, brand["heading_font"], 15, heading_color),
             para("HEADING_3", "Available Hours\n", 20, brand["heading_font"], 11, brand["subheading_color"], spaceAbove=pt(14), spaceBelow=pt(4)),
             table, para("NORMAL_TEXT", "Body text.\n", 80, body_font, 10, brand["text_color"])]
@@ -517,6 +517,35 @@ expect("add dataset: adds a row to the summary table first", code == 0 and kinds
        and reqs[2]["insertText"] == {"location": {"index": 241}, "text": "2. Second dataset"} and reqs[1]["insertText"]["text"] == "To be confirmed", str(reqs[:3]))
 expect("add dataset: the new section starts after the content that the new row moved",
        reqs[3]["insertText"]["location"]["index"] == end - 1 + moved and reqs[3]["insertText"]["text"] == "\n2. Second dataset", str(reqs[3]))
+# the requests that update a dataset section of a doc from a dataset file
+UPDATE = [sys.executable, str(SKILL / "scripts/update_dataset.py")]
+
+
+def update_dataset(doc, dataset):
+    src, data, out = TMP / "doc_upd.json", TMP / "dataset_upd.json", TMP / "upd.json"
+    src.write_text(json.dumps(doc))
+    data.write_text(json.dumps(dataset))
+    out.unlink(missing_ok=True)
+    r = subprocess.run(UPDATE + [str(src), str(data), "--out", str(out)], capture_output=True, text=True)
+    return r.returncode, r.stdout + r.stderr, json.loads(out.read_text()) if out.exists() else None
+
+
+section = {"name": "Dataset", "description": "Text.", "blocks": [
+    {"type": "table", "title": "Available Hours", "columns": ["Spec", "One", "Two"], "rows": [["Rate", "25", "60"], ["Size", "1", "2"]]}]}
+code, log, got = update_dataset(base_doc, section)
+reqs = got["requests"] if got else []
+kinds = [next(iter(r)) for r in reqs]
+expect("update dataset: replaces a cell that differs and keeps a cell that is the same", code == 0 and "'30' -> '25'" in log and "'60'" not in log
+       and {"insertText": {"location": {"index": 67}, "text": "25"}} in reqs, log)
+expect("update dataset: adds a row that is in the file and not in the doc", "new row 'Size'" in log and kinds.count("insertTableRow") == 1, log)
+starts = [r["insertText"]["location"]["index"] for r in reqs if "insertText" in r and r["insertText"]["text"] in ("25", "Size")]
+expect("update dataset: the last change in the doc is first", starts == sorted(starts, reverse=True) and kinds[0] == "insertTableRow", str(kinds))
+same = {"name": "Dataset", "description": "Text.", "blocks": [
+    {"type": "table", "title": "Available Hours", "columns": ["Spec", "One", "Two"], "rows": [["Rate", "30", "60"]]}]}
+code, log, got = update_dataset(base_doc, same)
+expect("update dataset: no change to a row that is the same", code == 0 and "row 'Rate'" not in log and "new row" not in log, log)
+code, log, got = update_dataset(base_doc, dict(section, name="Other dataset"))
+expect("update dataset: stops when the doc has no dataset with the name", code != 0 and got is None and "no dataset with this name" in log, log)
 
 print(f"\n{len(fails)} failure(s)")
 sys.exit(1 if fails else 0)
