@@ -64,6 +64,11 @@ the repository is public and the facts change.
 - The place of the catalog is in the private config file. See
   `config.example.json`.
 - The catalog has no prices and no delivery timing.
+- A dataset that is not in the catalog starts from
+  `scripts/new_dataset.py`: the standard blocks and rows, with each
+  value "To be confirmed". A person can work on it in a Google Doc.
+  "Move a dataset to the catalog" in `SKILL.md` adds it to the catalog
+  as a Draft entry when it is final.
 
 ## Change the fields
 

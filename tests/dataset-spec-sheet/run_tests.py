@@ -429,6 +429,31 @@ code, log, got = catalog(entry_with("## Available Metadata", "## Metadata"))
 expect("catalog: stops when a section is missing", code == 1 and "no section 'Available Metadata'" in log, log)
 code, log, got = catalog(entry_with("| Camera movement | Static positions. Some cameras pan and zoom. |\n", ""))
 expect("catalog: warns when a standard row is missing", code == 0 and any("Camera movement" in w for w in got["warnings"]), log)
+# the starting section of a dataset that is not in the catalog
+NEW = [sys.executable, str(SKILL / "scripts/new_dataset.py")]
+
+
+def new_dataset(*more):
+    out = TMP / "new.json"
+    out.unlink(missing_ok=True)
+    r = subprocess.run(NEW + ["--out", str(out), *more], capture_output=True, text=True)
+    return r.returncode, r.stdout + r.stderr, json.loads(out.read_text()) if out.exists() else None
+
+
+for kind in ("video", "multicam-video", "other"):
+    code, log, got = new_dataset("--name", "New dataset", "--data-type", kind)
+    code2, log2, page = build({"customer": "Customer A", "date": "December 2026", "datasets": [got]}) if got else (1, log, "")
+    expect(f"new dataset: the starting section of type '{kind}' builds", code == 0 and code2 == 0 and "<h2>New dataset</h2>" in page
+           and "To be confirmed" in page, log + log2)
+code, log, got = new_dataset("--name", "New gripper data", "--data-type", "handheld-gripper", "--variants", "Device 1, Device 2")
+specs = got["blocks"][1] if got else {}
+code2, log2, page = build({"customer": "Customer A", "date": "December 2026", "datasets": [got]}) if got else (1, log, "")
+expect("new dataset: one column for each variant", code == 0 and code2 == 0 and specs.get("columns") == ["Spec", "Device 1", "Device 2"]
+       and specs["rows"][0] == ["Cameras per episode", "To be confirmed", "To be confirmed"] and specs["rows"][-1] == ["Samples", "Available upon request"], log + log2)
+code, log, got = new_dataset("--name", "New data", "--data-type", "other")
+expect("new dataset: says when the type has no standard rows", "no standard rows" in log and [r[0] for r in got["blocks"][1]["rows"]][:2] == ["Format", "Resolution or size"], log)
+code, log, got = new_dataset("--name", "New data", "--data-type", "audio")
+expect("new dataset: stops on a data type that is not known", code != 0 and got is None, log)
 
 print(f"\n{len(fails)} failure(s)")
 sys.exit(1 if fails else 0)

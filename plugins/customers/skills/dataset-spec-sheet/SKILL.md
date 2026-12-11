@@ -9,8 +9,10 @@ description: Create an Aven Labs branded Google Doc that describes one or more d
 - **Writes to:** Google Drive. The skill creates one new Google Doc in the
   user's Drive. A review corrects the format of the doc that the user
   names. The skill changes no other file, bucket or database.
-- **Reads from:** the dataset catalog in Notion. The skill never writes
-  to Notion.
+- **Reads from:** the dataset catalog in Notion.
+- **Writes to Notion:** only in "Move a dataset to the catalog", and
+  only after the user agrees. It adds one Draft entry to the catalog.
+  It changes no entry that exists.
 
 The skill holds the layout, the brand and the list of fields. It holds no
 dataset facts. The standard description and specs of a dataset come from
@@ -75,8 +77,16 @@ Do not use it for these:
    - The catalog has no prices and no delivery timing. Ask the user.
    - Never copy the section "Internal notes" of an entry. The script
      does not read it. That section can name partners.
-   - A dataset with no entry in the catalog: tell the user, and collect
-     its facts in step 3.
+   - A dataset with no entry in the catalog is a new dataset. Tell the
+     user that it is not in the catalog. Then make its starting section:
+
+         python3 $SK/scripts/new_dataset.py --name "Dataset name" --data-type video --out dataset.json
+
+     The section has each standard block and each standard row, and each
+     value is "To be confirmed". Fill the values in step 3. Use `other`
+     for a data type with no standard rows. Use `--variants` for one
+     column for each variant. The user can work on the section in the
+     Google Doc first, and move it to the catalog when it is final.
 3. **Collect the other facts.** Read [references/fields.md](references/fields.md).
    It lists the fields for each data type. For each field that the
    catalog does not give, find the value in the source. Obey these rules:
@@ -181,6 +191,37 @@ spec sheet. The doc can come from this skill or from a person.
    format you corrected. Do not change text or numbers in the doc.
    Change them only when the user says which findings to correct.
 
+## Move a dataset to the catalog
+
+Use this section when the user says that a dataset section in a Google
+Doc is final and asks to add it to the catalog.
+
+1. Read the doc with the Drive `read_file_content` tool. Find the
+   section of the dataset.
+2. Read one Approved entry of the catalog with the Notion `fetch` tool.
+   A new entry has the same fields and the same five headings:
+   Description, Technical Specs, Available Metadata, Samples, Internal
+   notes.
+3. Show the user the entry that you will create: the name, the data
+   type, the description, the Technical Specs rows and the metadata
+   list. Create it only after the user agrees.
+4. Create the entry in the catalog with the Notion connector.
+   - Set Status to Draft. Only the owner sets an entry to Approved.
+   - Do not copy prices, delivery timing or the customer name.
+   - Leave "Internal notes" for the user. Do not write a partner name
+     there unless the user gives it for that purpose.
+5. Read the new entry with `fetch`, save the result, and run:
+
+       python3 $SK/scripts/catalog_entry.py entry.txt --out dataset.json --allow-draft
+
+   Correct the entry until the script gives no ERROR. Tell the user
+   each WARNING.
+6. Give the user the link of the entry. Say that it is a Draft, and
+   that the skill uses it after the owner sets it to Approved.
+
+Do not change or delete an entry that exists. Tell the user to edit it
+in Notion.
+
 ## Files
 
 - `scripts/build_doc.py`: builds the HTML from the content file and the
@@ -192,6 +233,8 @@ spec sheet. The doc can come from this skill or from a person.
   completes the format of a new doc (step 10).
 - `scripts/catalog_entry.py`: converts an entry of the dataset catalog
   in Notion to a dataset for the content file.
+- `scripts/new_dataset.py`: writes the starting section of a dataset
+  that is not in the catalog.
 - `config.example.json`: the form of the private config file.
 - `scripts/spec_rows.py`: reads `spec-rows.json` for the builder and
   the review.
