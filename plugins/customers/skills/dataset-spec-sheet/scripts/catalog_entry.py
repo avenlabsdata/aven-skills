@@ -8,11 +8,14 @@ Samples. It never reads the section "Internal notes".
 
 It writes `dataset.json`:
 
-    {"dataset": {...}, "volume": {"text": ..., "as_of": ...}, "warnings": [...]}
+    {"dataset": {...}, "volume": {"text": ..., "as_of": ...}, "partners": [...], "warnings": [...]}
 
 `dataset` has `name`, `data_type`, `description` and the blocks Technical Specs and Available Metadata.
 Add the blocks Available Hours and Availability and Delivery Timing from the user. `volume` is the
 volume in the catalog. Use it only after the user confirms it.
+`partners` is the field Partners of the entry. It is internal. It is never in `dataset`. Use it only as
+names that a customer doc must not have: one name on each line of the `--forbid` file of `build_doc.py`
+and `review_doc.py`.
 
 Exit code 1 when the entry cannot be used: the status is not Approved, or a section is missing.
 Exit code 0 with warnings when the entry is old or its rows are not the standard rows.
@@ -154,9 +157,15 @@ def convert(properties, sections, today, max_age, allow_draft):
     dataset = {"name": name, "data_type": kind, "description": description[0] if len(description) == 1 else description,
                "blocks": [specs, block]}
     volume = {"text": unescape(properties.get("Current volume") or ""), "as_of": (properties.get("date:Volume as of:start") or "")[:10]}
+    partners = properties.get("Partners") or []
+    if isinstance(partners, str):  # Notion gives a multi-select as a JSON list in a string
+        try:
+            partners = json.loads(partners)
+        except ValueError:
+            partners = [partners]
     if volume["text"] and not volume["as_of"]:
         warnings.append("the volume has no date in Volume as of")
-    return {"dataset": dataset, "volume": volume, "warnings": warnings}, []
+    return {"dataset": dataset, "volume": volume, "partners": [unescape(str(p)) for p in partners], "warnings": warnings}, []
 
 
 def main():
@@ -181,6 +190,8 @@ def main():
     volume = result["volume"]
     if volume["text"]:
         print(f"INFO    volume in the catalog: {volume['text']} (as of {volume['as_of'] or 'no date'}). Ask the user to confirm it.")
+    if result["partners"]:
+        print(f"INFO    {len(result['partners'])} partner name(s) in the entry. Put them in the --forbid file. Do not write them in the doc.")
     print(f"wrote {args.out}: '{result['dataset']['name']}', {len(result['warnings'])} warning(s)")
 
 

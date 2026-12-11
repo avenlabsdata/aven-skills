@@ -79,6 +79,11 @@ Do not use it for these:
    - The catalog has no prices and no delivery timing. Ask the user.
    - Never copy the section "Internal notes" of an entry. The script
      does not read it. That section can name partners.
+   - `partners` is the field Partners of the entry: the partner or
+     partners that the data comes from. It is internal. Never write a
+     partner name in a doc. Write each name on one line of the
+     `--forbid` file of `build_doc.py` and `review_doc.py`, so that
+     the scripts stop on a partner name.
    - A dataset with no entry in the catalog is a new dataset. Tell the
      user that it is not in the catalog. Then make its starting section:
 
@@ -272,6 +277,8 @@ Doc is final and asks to add it to the catalog.
    - Do not copy prices, delivery timing or the customer name.
    - Leave "Internal notes" for the user. Do not write a partner name
      there unless the user gives it for that purpose.
+   - Leave the field Partners empty unless the user gives the partner.
+     Tell the user to fill it.
 5. Read the new entry with `fetch`, save the result, and run:
 
        python3 $SK/scripts/catalog_entry.py entry.txt --out dataset.json --allow-draft

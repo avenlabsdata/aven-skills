@@ -444,6 +444,9 @@ expect("catalog: keeps the nested list of the metadata", got["dataset"]["blocks"
 full = dict(got["dataset"], blocks=got["dataset"]["blocks"] + [{"type": "text", "title": "Availability and Delivery Timing", "paragraphs": ["The delivery time is to be confirmed."]}])
 code, log, page = build({"customer": "Customer A", "date": "December 2026", "datasets": [full]})
 expect("catalog: the dataset builds when the timing block is added", code == 0 and "<h2>Multicam studio video</h2>" in page, log)
+code, log, got = catalog(entry_with('"Status":"Approved"', '"Status":"Approved","Partners":"[\\"Harbor Studios\\",\\"Northwind Media\\"]"'))
+expect("catalog: gives the partners apart from the dataset, for the list of names that a doc must not have",
+       code == 0 and got["partners"] == ["Harbor Studios", "Northwind Media"] and "Harbor" not in json.dumps(got["dataset"]) and "--forbid" in log, log)
 code, log, got = catalog(entry_with('"Status":"Approved"', '"Status":"Draft"'))
 expect("catalog: stops on an entry that is not Approved", code == 1 and got is None and "not 'Approved'" in log, log)
 code, log, got = catalog(entry_with('"Status":"Approved"', '"Status":"Draft"'), "--allow-draft")
