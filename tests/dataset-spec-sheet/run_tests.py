@@ -344,6 +344,19 @@ for cell_ in gray_lines["content"]["tabs"][0]["documentTab"]["body"]["content"][
     cell_["tableCellStyle"]["borderBottom"] = {"width": {"magnitude": 0.75, "unit": "PT"}, "color": color("#9ca3af")}
 code, log, fixes = fix(gray_lines)
 expect("format: corrects the color of the lines between the rows", code == 2 and "lines between the rows" in log and len(fixes["requests"]) == 2, log)
+# a Technical Specs table with columns of equal width gets the label column width; an adjusted table keeps its widths
+code, log, fixes = fix(specs)
+widths = {tuple(r["updateTableColumnProperties"]["columnIndices"]): r["updateTableColumnProperties"]["tableColumnProperties"]["width"]["magnitude"]
+          for r in fixes["requests"] if "updateTableColumnProperties" in r}
+text_width = 612 - 2 * brand["page_margin_pt"]
+expect("format: sets the label column width on a table with equal columns", abs(widths.get((0,), 0) - text_width * brand["facts_label_width_pct"] / 100) < 0.1
+       and abs(widths.get((1, 2), 0) - text_width * (100 - brand["facts_label_width_pct"]) / 200) < 0.1, str(widths))
+adjusted = json.loads(json.dumps(specs))
+columns = adjusted["content"]["tabs"][0]["documentTab"]["body"]["content"][2]["table"]["tableStyle"]["tableColumnProperties"]
+for column, share in zip(columns, (0.4, 0.3, 0.3)):
+    column["width"] = {"magnitude": text_width * share, "unit": "PT"}
+code, log, fixes = fix(adjusted)
+expect("format: keeps the widths of a table that a person adjusted", not any("updateTableColumnProperties" in r for r in fixes["requests"]), log)
 
 print(f"\n{len(fails)} failure(s)")
 sys.exit(1 if fails else 0)

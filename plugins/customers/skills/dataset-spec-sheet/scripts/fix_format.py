@@ -50,6 +50,7 @@ class Doc:
         self.named = {s["namedStyleType"]: s.get("textStyle", {}) for s in tab.get("namedStyles", {}).get("styles", [])}
         self.b = brand
         self.requests, self.notes, self.clean_run, self.last_heading = [], [], False, ""
+        self.seen_dataset = False
         h1, h2, h3 = brand["heading_sizes_pt"]
         w1, w2, w3 = brand["heading_weights"]
         # weight 700 is bold text. A lighter heading is not bold and has its weight in the font.
@@ -175,7 +176,13 @@ class Doc:
         if specs and len(rows) > 1:
             fill([r["tableCells"][0] for r in rows[1:]], self.b["facts_label_fill"], cell_range(1, 0, t["rows"] - 1, 1), "label column: fill")
 
-        self.table_width(t, start, where)
+        prefer = None
+        if facts or specs:  # the label column has a set width; the other columns share the rest
+            label = self.b["facts_label_width_pct"]
+            prefer = [label] + [(100 - label) / (t["columns"] - 1)] * (t["columns"] - 1)
+        elif has_header and not self.seen_dataset:  # the summary table is before the first dataset heading
+            prefer = self.b.get("summary_column_widths_pct")
+        self.table_width(t, start, where, prefer)
 
         line = {"width": {"magnitude": 0.75, "unit": "PT"}, "dashStyle": "SOLID", "color": {"color": {"rgbColor": rgb(self.b["table_border_color"])}}}
         none = {"width": {"magnitude": 0, "unit": "PT"}, "dashStyle": "SOLID", "color": {"color": {"rgbColor": rgb("#ffffff")}}}
@@ -239,15 +246,24 @@ class Doc:
             self.note("page: left and right margins", f"{found[0]:g} pt")
         return page_width - 2 * want
 
-    def table_width(self, t, start, where):
-        """Make the table as wide as the text area. The columns keep their proportions."""
+    def table_width(self, t, start, where, prefer=None):
+        """Make the table as wide as the text area.
+
+        The columns keep their proportions. A table with columns of equal width has not been adjusted,
+        so it gets the `prefer` widths (percent of the text width) when there is one for each column.
+        """
         widths = [(c.get("width") or {}).get("magnitude") for c in t.get("tableStyle", {}).get("tableColumnProperties", [])]
-        if not self.text_width or not widths or not all(widths) or abs(sum(widths) - self.text_width) <= 1:
+        if not self.text_width or not widths or not all(widths):
             return
-        scale = self.text_width / sum(widths)
+        if prefer and len(prefer) == len(widths) and len(widths) > 1 and max(widths) - min(widths) < 0.5:
+            target = [self.text_width * p / sum(prefer) for p in prefer]
+        else:
+            target = [w * self.text_width / sum(widths) for w in widths]
+        if all(abs(w - x) <= 1 for w, x in zip(widths, target)):
+            return
         groups = {}
-        for i, w in enumerate(widths):
-            groups.setdefault(round(w * scale, 2), []).append(i)
+        for i, w in enumerate(target):
+            groups.setdefault(round(w, 2), []).append(i)
         for width, columns in groups.items():
             self.requests.append({"updateTableColumnProperties": {
                 "tableStartLocation": {"index": start}, "columnIndices": columns,
@@ -259,6 +275,8 @@ class Doc:
         for el in self.body:
             if "paragraph" in el:
                 self.paragraph(el)
+                if el["paragraph"].get("paragraphStyle", {}).get("namedStyleType", "") == "HEADING_2":
+                    self.seen_dataset = True
                 if el["paragraph"].get("paragraphStyle", {}).get("namedStyleType", "").startswith("HEADING"):
                     self.last_heading = "".join(r.get("textRun", {}).get("content", "") for r in el["paragraph"]["elements"]).strip().lower()
             elif "table" in el:
