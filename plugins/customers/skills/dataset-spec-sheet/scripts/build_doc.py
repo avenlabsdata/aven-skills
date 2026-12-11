@@ -160,13 +160,15 @@ class Renderer:
         # horizontal rules only: no side borders
         cell = f"border:none;border-bottom:{line};padding:4pt 6pt;vertical-align:top;{text}"
         h1, h2, h3 = b["heading_sizes_pt"]
+        # The Drive converter knows bold and normal only. fix_format.py sets a weight such as 500 in the doc.
+        w1, w2, w3 = ("bold" if w >= 700 else "normal" for w in b["heading_weights"])
         head = f"font-family:'{b['heading_font']}';color:{b['heading_color']}"
         body = f"{text};color:{b['text_color']};line-height:1.35"
         # One rule per element. The Drive converter drops the font of a grouped selector such as "h1,h2,h3".
         return (f"p{{{body}}}li{{{body}}}"
-                f"h1{{{head};font-size:{h1}pt;margin-bottom:2pt}}"
-                f"h2{{font-family:'{b['heading_font']}';color:{b['dataset_heading_color']};font-size:{h2}pt;margin-top:22pt}}"
-                f"h3{{font-family:'{b['heading_font']}';color:{b['subheading_color']};font-size:{h3}pt;margin-top:14pt;margin-bottom:4pt}}"
+                f"h1{{{head};font-size:{h1}pt;font-weight:{w1};margin-bottom:2pt}}"
+                f"h2{{font-family:'{b['heading_font']}';color:{b['dataset_heading_color']};font-size:{h2}pt;font-weight:{w2};margin-top:22pt}}"
+                f"h3{{font-family:'{b['heading_font']}';color:{b['subheading_color']};font-size:{h3}pt;font-weight:{w3};margin-top:14pt;margin-bottom:4pt}}"
                 f"table{{border-collapse:collapse;width:100%}}"
                 f"td{{{cell};color:{b['text_color']}}}"
                 # header row: small capitals on a dark fill. The capitals come from table(), not from CSS.

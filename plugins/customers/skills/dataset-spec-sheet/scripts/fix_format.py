@@ -51,11 +51,14 @@ class Doc:
         self.b = brand
         self.requests, self.notes, self.clean_run, self.last_heading = [], [], False, ""
         h1, h2, h3 = brand["heading_sizes_pt"]
+        w1, w2, w3 = brand["heading_weights"]
+        # weight 700 is bold text. A lighter heading is not bold and has its weight in the font.
+        weight = lambda w: {"bold": True} if w >= 700 else {"bold": False, "weight": w}
         body = {"font": brand["font"], "size": brand["body_size_pt"], "color": rgb(brand["text_color"])}
         self.targets = {
-            "HEADING_1": {"font": brand["heading_font"], "size": h1, "color": rgb(brand["heading_color"]), "bold": True},
-            "HEADING_2": {"font": brand["heading_font"], "size": h2, "color": rgb(brand["dataset_heading_color"]), "bold": True},
-            "HEADING_3": {"font": brand["heading_font"], "size": h3, "color": rgb(brand["subheading_color"]), "bold": True},
+            "HEADING_1": {"font": brand["heading_font"], "size": h1, "color": rgb(brand["heading_color"]), **weight(w1)},
+            "HEADING_2": {"font": brand["heading_font"], "size": h2, "color": rgb(brand["dataset_heading_color"]), **weight(w2)},
+            "HEADING_3": {"font": brand["heading_font"], "size": h3, "color": rgb(brand["subheading_color"]), **weight(w3)},
             "NORMAL_TEXT": body,
         }
         self.muted = rgb(brand["muted_color"])

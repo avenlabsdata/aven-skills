@@ -11,6 +11,7 @@ from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[2] / "plugins/customers/skills/dataset-spec-sheet"
 BUILD = [sys.executable, str(SKILL / "scripts/build_doc.py")]
+BRAND = json.loads((SKILL / "brand.json").read_text())
 EXAMPLE = json.loads((SKILL / "references/example-content.json").read_text())
 TMP = Path(tempfile.mkdtemp())
 fails = []
@@ -260,8 +261,16 @@ def run_of(text, start, font, size, hex_color, **more):
         "weightedFontFamily": {"fontFamily": font, "weight": 400}, "fontSize": {"magnitude": size, "unit": "PT"}, "foregroundColor": color(hex_color), **more}}}
 
 
+def heading_weight(kind, font):
+    """The bold and weight of a heading run, as brand.json sets them. Body text has no weight."""
+    if kind == "NORMAL_TEXT":
+        return {"bold": False}
+    w = BRAND["heading_weights"][int(kind[-1]) - 1]
+    return {"bold": True} if w >= 700 else {"bold": False, "weightedFontFamily": {"fontFamily": font, "weight": w}}
+
+
 def para(kind, text, start, font, size, hex_color, **style):
-    return {"startIndex": start, "endIndex": start + len(text), "paragraph": {"elements": [run_of(text, start, font, size, hex_color, bold=kind != "NORMAL_TEXT")],
+    return {"startIndex": start, "endIndex": start + len(text), "paragraph": {"elements": [run_of(text, start, font, size, hex_color, **heading_weight(kind, font))],
                                                                              "paragraphStyle": {"namedStyleType": kind, **style}}}
 
 
