@@ -11,9 +11,10 @@ description: Create an Aven Labs branded Google Doc that describes one or more d
   user's Drive. A review corrects the format of the doc that the user
   names. The skill changes no other file, bucket or database.
 - **Reads from:** the dataset catalog in Notion.
-- **Writes to Notion:** only in "Move a dataset to the catalog", and
-  only after the user agrees. It adds one Draft entry to the catalog.
-  It changes no entry that exists.
+- **Writes to Notion:** only in "Move a dataset to the catalog" and in
+  "Copy reviewed changes to the catalog", and only after the user
+  agrees. The first adds one Draft entry to the catalog. The second
+  changes only the lines that the user approved.
 
 The skill holds the layout, the brand and the list of fields. It holds no
 dataset facts. The standard description and specs of a dataset come from
@@ -274,8 +275,70 @@ Doc is final and asks to add it to the catalog.
 6. Give the user the link of the entry. Say that it is a Draft, and
    that the skill uses it after the owner sets it to Approved.
 
-Do not change or delete an entry that exists. Tell the user to edit it
-in Notion.
+Do not change or delete an entry that exists in this procedure. To
+change an entry, use "Copy reviewed changes to the catalog".
+
+## Copy reviewed changes to the catalog
+
+Use this section when the user reviewed dataset sections in a Google
+Doc and asks to copy the changes to the catalog. A doc can have a
+mistake, or a value that is true for one customer only. Thus this
+procedure has two parts. The first part changes nothing. The second
+part changes only the lines that the user approved.
+
+Compare:
+
+1. Read the doc with the Drive `read_file_content` tool. Save the
+   result to a file.
+2. Read each catalog entry that has a section in the doc with the
+   Notion `fetch` tool. Save each result to a file.
+3. Run:
+
+       python3 $SK/scripts/sync_catalog.py compare doc.md entry1.txt entry2.txt --out plan.json
+
+   When a section and its entry have different names, add
+   `--match "Name in the doc=Name of the entry"`.
+4. Show the user the full list that the script prints, with the
+   numbers. Do not shorten it and do not leave out a group.
+   - UPDATE: plain differences.
+   - DECIDE: a volume, a number, a text that became much shorter, a
+     row or an item that is not in the doc. These can be a mistake, or
+     true for one customer only.
+   - SKIP: lines that the script never writes to the catalog.
+5. Ask the user which lines to apply. Stop here until the user answers.
+   Do not apply a DECIDE line unless the user names its number or says
+   "all". An answer such as "looks good" approves the group UPDATE only.
+
+Apply:
+
+6. Run, with the numbers that the user approved:
+
+       python3 $SK/scripts/sync_catalog.py apply plan.json --approve update 7 9 --skip 3 --out edits.json
+
+   When the user approved a volume, ask for the date of the volume and
+   add `--volume-as-of YYYY-MM-DD`.
+7. For each entry in `edits.json`, call the Notion `update-page` tool
+   two times: `update_content` with the `content_updates`, and
+   `update_properties` with the `properties`. Send them as the file
+   gives them.
+8. If Notion gives a warning that a text was not found, the entry
+   changed after step 2. Do steps 2 and 3 again, show the new list, and
+   apply only the lines that the user approved before.
+9. Do steps 1 to 3 again. Each line that you applied must be gone from
+   the list. Tell the user each line that you applied, with the link
+   of each entry, and each line that is not applied.
+
+Rules:
+
+- Do not write a line of the group SKIP to the catalog by hand. If the
+  user asks for one, tell the user to edit the entry in Notion.
+- Do not change the status of an entry. A Draft entry stays a Draft.
+- Do not change the section "Internal notes".
+- The script sets the date Last reviewed of each entry that it changes.
+- A dataset of the doc that has no entry is new. Use "Move a dataset to
+  the catalog" for it.
+- Notion keeps the page history of each entry. Tell the user that a
+  change can be restored there.
 
 ## Files
 
@@ -294,6 +357,9 @@ in Notion.
   section at the end of a doc that exists.
 - `scripts/update_dataset.py`: writes the Docs requests that update a
   dataset section of a doc from a dataset file.
+- `scripts/sync_catalog.py`: lists the differences between a doc and
+  the catalog, and writes the catalog edits for the lines that the user
+  approved.
 - `config.example.json`: the form of the private config file.
 - `scripts/spec_rows.py`: reads `spec-rows.json` for the builder and
   the review.

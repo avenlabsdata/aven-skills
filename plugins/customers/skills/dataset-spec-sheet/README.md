@@ -64,6 +64,9 @@ the repository is public and the facts change.
 - The place of the catalog is in the private config file. See
   `config.example.json`. The same file has `drive_folder_id`, the
   shared Drive folder where the skill creates each new doc.
+- Review happens in a Google Doc. "Copy reviewed changes to the
+  catalog" in `SKILL.md` lists each difference between the doc and the
+  catalog, and changes only the lines that the user approves.
 - The catalog has no prices and no delivery timing.
 - A dataset that is not in the catalog starts from
   `scripts/new_dataset.py`: the standard blocks and rows, with each

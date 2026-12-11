@@ -547,5 +547,127 @@ expect("update dataset: no change to a row that is the same", code == 0 and "row
 code, log, got = update_dataset(base_doc, dict(section, name="Other dataset"))
 expect("update dataset: stops when the doc has no dataset with the name", code != 0 and got is None and "no dataset with this name" in log, log)
 
+# the differences between a doc and the catalog, and the catalog edits for the lines that the user approved
+SYNC = [sys.executable, str(SKILL / "scripts/sync_catalog.py")]
+SYNC_DOC = """# **Aven Labs Dataset Specs**
+Prepared for Customer A, December 2026
+|  |  |  |
+| :- | :- | :- |
+| **DATASET** | **AVAILABLE VOLUME** | **PRICE** |
+| 1\\. Multicam studio video | \\~1,100 camera-hours | To be confirmed |
+
+## **1. Multicam studio video**
+<comment_start id=doco.a1>Studio programs from two broadcasters. Each program has 3 to 5 synchronized camera feeds and the directed program feed. The collection suits multi-view video understanding and cross-camera event analysis.<comment_end id=doco.a1>
+### **Available Hours**
+|  |  |
+| :- | :- |
+| **SOURCE** | **HOURS** |
+| Partner 1 | \\~700 |
+
+### **Technical Specs**
+|  |  |
+| :- | :- |
+| Cameras per scene | 3 to 5 |
+| Camera movement | Static positions. Some cameras pan and zoom. |
+| Synchronization | Shared timecode. The feeds are aligned to the frame. |
+| Program feed | Included, with channel logo and lower thirds |
+| Format | 1080p HEVC (H.265) MP4 |
+| Source files | Transcodes of each feed. Original files on request. |
+| Aspect ratio | 16:9 landscape |
+| Frame rate | 25 fps, constant |
+| Interlacing | No. Progressive on all files. |
+| Bit depth and color | 8-bit SDR |
+| Audio | AAC, 48 kHz, stereo. Some camera feeds are picture-only; audio is on the program feed. |
+| Languages | To be confirmed |
+| Dubbing | No |
+| Burned-in subtitles and graphics | Camera feeds: none. Program feed: channel logo and lower thirds. |
+| File length | To be confirmed |
+| Samples | Available upon request |
+
+### **Available Metadata**
+With each file, we provide:
+  - Program, episode and recording date
+  - Camera ID, duration, resolution, frame rate, codec and bitrate
+  - File size and SHA-256 checksum
+  - On request:
+  - Face blurring
+  - Conversion to a preferred delivery format
+"""
+
+
+def sync(doc, *more, entry=None):
+    """Run `compare` on a doc text and the entry of the fixture. Return (exit code, output, plan or None)."""
+    src, ent, out = TMP / "sync_doc.md", TMP / "sync_entry.txt", TMP / "plan.json"
+    src.write_text(json.dumps({"title": "[Customer A] Aven Labs Dataset Specs - December 2026", "fileContent": doc}))
+    ent.write_text(json.dumps(entry or ENTRY))
+    out.unlink(missing_ok=True)
+    r = subprocess.run(SYNC + ["compare", str(src), str(ent), "--out", str(out), *more], capture_output=True, text=True)
+    return r.returncode, r.stdout + r.stderr, json.loads(out.read_text()) if out.exists() else None
+
+
+def sync_apply(*words):
+    """Run `apply` on the plan of the last `sync`. Return (exit code, output, edits of the first entry or None)."""
+    out = TMP / "edits.json"
+    out.unlink(missing_ok=True)
+    r = subprocess.run(SYNC + ["apply", str(TMP / "plan.json"), "--today", "2026-12-11", "--out", str(out), *words], capture_output=True, text=True)
+    got = json.loads(out.read_text())["entries"] if out.exists() else None
+    return r.returncode, r.stdout + r.stderr, got[0] if got else got
+
+
+def line_of(plan, field):
+    return next((line for line in plan["lines"] if line["field"] == field), {})
+
+
+code, log, plan = sync(SYNC_DOC)
+expect("sync: a doc that is the same as the entry has no line to apply", code == 0 and [line["group"] for line in plan["lines"]] == ["SKIP"]
+       and "Available Hours" in plan["lines"][0]["new"], log)
+changed = (SYNC_DOC.replace("the directed program feed. The collection", "the directed programme feed. The collection")
+           .replace("| Languages | To be confirmed |", "| Languages | English |")
+           .replace("| Frame rate | 25 fps, constant |", "| Frame rate | 50 fps, constant |")
+           .replace("| Dubbing | No |", "| Dubbing | To be confirmed |")
+           .replace("| Samples | Available upon request |", "| Lens | Wide \\| normal |\n| Samples | [Viewer](https://samples.example.com/a/) |")
+           .replace("  - Face blurring\n", "").replace("  - On request:", "  - Weather\n  - On request:")
+           .replace("\\~1,100 camera-hours | To be confirmed", "\\~400 camera-hours | $95 / camera-hour"))
+code, log, plan = sync(changed)
+group = lambda field: line_of(plan, field).get("group")
+expect("sync: a changed word, a first value, a new row and a new item are in the group UPDATE", code == 0 and group("Description") == "UPDATE"
+       and group("Technical Specs / Languages") == "UPDATE" and group("Technical Specs / Lens") == "UPDATE"
+       and [line["new"] for line in plan["lines"] if line["reason"] == "new item"] == ["Weather"], log)
+expect("sync: the list shows the part of a long text that is different", "programme" in log, log)
+expect("sync: a number, a volume and an item that is not in the doc are in the group DECIDE", group("Technical Specs / Frame rate") == "DECIDE"
+       and group("Current volume") == "DECIDE" and any(line["old"] == "Face blurring" and line["group"] == "DECIDE" for line in plan["lines"]), log)
+expect("sync: 'To be confirmed' in the doc never replaces a value of the catalog", group("Technical Specs / Dubbing") == "SKIP", log)
+expect("sync: a sample link and a price are never written to the catalog", group("Samples") == "SKIP" and "Price" in line_of(plan, "Not in the catalog").get("new", ""), log)
+expect("sync: compare never reads the internal notes into a line", "Northwind" not in json.dumps(plan["lines"]), "")
+code, log, edit = sync_apply("--approve", "update")
+updates = edit["content_updates"] if edit else []
+expect("sync: 'update' applies only the group UPDATE", code == 0 and edit["lines"] == [line["id"] for line in plan["lines"] if line["group"] == "UPDATE"]
+       and not any("50 fps" in u["new_str"] or "Face blurring" in u["old_str"] for u in updates) and "Current volume" not in edit["properties"], log)
+expect("sync: a new row goes below the last row, with the pipe escaped", {"old_str": "| File length | To be confirmed |",
+       "new_str": "| File length | To be confirmed |\n| Lens | Wide \\| normal |"} in updates, json.dumps(updates))
+expect("sync: a new item goes after the item before it", {"old_str": "- File size and SHA-256 checksum", "new_str": "- File size and SHA-256 checksum\n- Weather"} in updates, json.dumps(updates))
+expect("sync: apply sets the date Last reviewed and no status", edit["properties"] == {"date:Last reviewed:start": "2026-12-11", "date:Last reviewed:is_datetime": 0}, str(edit["properties"]))
+text = ENTRY["text"]
+expect("sync: each old text is in the entry one time only", all(text.count(u["old_str"]) == 1 for u in updates), json.dumps(updates))
+numbers = [str(line["id"]) for line in plan["lines"] if line["group"] == "DECIDE"]
+code, log, edit = sync_apply("--approve", "update", *numbers, "--volume-as-of", "2026-12-01")
+updates = edit["content_updates"] if edit else []
+expect("sync: a named line of the group DECIDE is applied", code == 0 and any("50 fps" in u["new_str"] for u in updates)
+       and {"old_str": "- On request:\n  - Face blurring", "new_str": "- On request:"} in updates, json.dumps(updates))
+expect("sync: an approved volume comes with its date", edit["properties"].get("Current volume") == "~400 camera-hours"
+       and edit["properties"].get("date:Volume as of:start") == "2026-12-01", str(edit["properties"]))
+code, log, edit = sync_apply("--approve", *numbers)
+expect("sync: a volume with no date gives a warning", code == 0 and "WARNING" in log and "date:Volume as of:start" not in edit["properties"], log)
+code, log, edit = sync_apply("--approve", "update", "--skip", str(line_of(plan, "Description")["id"]))
+expect("sync: a skipped line is not applied", code == 0 and not any("programme" in u["new_str"] for u in edit["content_updates"]), log)
+code, log, edit = sync_apply("--approve", str(line_of(plan, "Samples")["id"]))
+expect("sync: stops when a line of the group SKIP is approved", code == 1 and edit is None and "SKIP" in log, log)
+code, log, plan = sync(SYNC_DOC.replace("1. Multicam studio video**", "1. Studio video**").replace("1\\. Multicam studio video", "1\\. Studio video"))
+expect("sync: says when an entry has no section in the doc", code == 0 and not plan["lines"] and "no section in the doc" in log and "Studio video" in log, log)
+code, log, plan = sync(SYNC_DOC.replace("1. Multicam studio video**", "1. Studio video**").replace("1\\. Multicam studio video", "1\\. Studio video"),
+                       "--match", "Studio video=Multicam studio video")
+expect("sync: --match pairs a section with an entry, and the new name needs a decision", code == 0 and line_of(plan, "Dataset name").get("group") == "DECIDE"
+       and line_of(plan, "Dataset name")["properties"] == {"Dataset": "Studio video"}, log)
+
 print(f"\n{len(fails)} failure(s)")
 sys.exit(1 if fails else 0)
