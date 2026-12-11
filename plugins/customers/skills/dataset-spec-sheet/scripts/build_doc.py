@@ -148,7 +148,7 @@ class Renderer:
         b = self.b
         text = f"font-family:'{b['font']}';font-size:{b['body_size_pt']}pt"
         line = f"1px solid {b['table_border_color']}"
-        # horizontal rules only: no side borders, a stronger rule under the header row
+        # horizontal rules only: no side borders
         cell = f"border:none;border-bottom:{line};padding:4pt 6pt;vertical-align:top;{text}"
         h1, h2, h3 = b["heading_sizes_pt"]
         head = f"font-family:'{b['heading_font']}';color:{b['heading_color']}"
@@ -160,9 +160,9 @@ class Renderer:
                 f"h3{{font-family:'{b['heading_font']}';color:{b['subheading_color']};font-size:{h3}pt;margin-top:14pt;margin-bottom:4pt}}"
                 f"table{{border-collapse:collapse;width:100%}}"
                 f"td{{{cell};color:{b['text_color']}}}"
-                # header row: small gray capitals above a rule. The capitals come from table(), not from CSS.
+                # header row: small capitals on a dark fill. The capitals come from table(), not from CSS.
                 # The Drive converter ignores page margins and font weight 500. fix_format.py sets them in the doc.
-                f"th{{{cell};border-bottom:1.5pt solid {b['table_header_rule']};text-align:left;font-weight:bold;"
+                f"th{{{cell};text-align:left;font-weight:bold;"
                 f"font-size:{b['table_header_size_pt']}pt;background-color:{b['table_header_fill']};color:{b['table_header_text']}}}"
                 f"td.k{{width:{b['facts_label_width_pct']}%;color:{b['facts_label_text']};background-color:{b['facts_label_fill']}}}"
                 f"p.m{{color:{b['muted_color']};margin-bottom:12pt}}"

@@ -269,8 +269,7 @@ def doc_json(heading_color, header_fill, body_font, side_border, margin=None):
     pt = lambda n: {"magnitude": n, "unit": "PT"}
     def cell(text, start, fill, bold):
         style = {"backgroundColor": color(fill) if fill else {}, "borderLeft": {"width": pt(side_border)}}
-        if bold:  # a header cell has the heavy rule below it
-            style["borderBottom"] = {"width": pt(1.5), "color": color(brand["table_header_rule"])}
+        style["borderBottom"] = {"width": pt(0.75), "color": color(brand["table_border_color"])}
         return {"startIndex": start - 1, "content": [{"startIndex": start, "endIndex": start + len(text), "paragraph": {
             "elements": [run_of(text, start, brand["font"], brand["table_header_size_pt"] if bold else 10, brand["table_header_text"] if bold else brand["text_color"], bold=bold)],
             "paragraphStyle": {"namedStyleType": "NORMAL_TEXT"}}}], "tableCellStyle": style}
@@ -302,7 +301,7 @@ expect("format: finds the changed heading, fill, font and borders", code == 2 an
        and "normal text text: weightedFontFamily" in log and "borders at the sides" in log, log)
 expect("format: requests change style only", kinds == ["updateTableCellStyle", "updateTextStyle"], str(kinds))
 heading = next(r["updateTextStyle"] for r in fixes["requests"] if "updateTextStyle" in r and r["updateTextStyle"]["range"]["startIndex"] == 1)
-expect("format: heading goes back to the brand color", heading["fields"] == "foregroundColor" and abs(heading["textStyle"]["foregroundColor"]["color"]["rgbColor"]["blue"] - 0.373) < 0.01, str(heading))
+expect("format: heading goes back to the brand color", heading["fields"] == "foregroundColor" and abs(heading["textStyle"]["foregroundColor"]["color"]["rgbColor"]["blue"] - int(brand["dataset_heading_color"][5:7], 16) / 255) < 0.01, str(heading))
 code, log, fixes = fix(doc_json(brand["dataset_heading_color"], brand["table_header_fill"], brand["font"], 0, margin=72))
 margins = [r for r in fixes["requests"] if "updateDocumentStyle" in r]
 columns = [r["updateTableColumnProperties"] for r in fixes["requests"] if "updateTableColumnProperties" in r]

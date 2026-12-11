@@ -185,13 +185,12 @@ class Doc:
                                                            "tableCellStyle": {"borderLeft": none, "borderRight": none, "borderTop": none, "borderBottom": line},
                                                            "fields": "borderLeft,borderRight,borderTop,borderBottom"}})
             self.note("table: borders at the sides or the top", where)
-        if has_header and (sides or any(not same_color(color_of(c.get("tableCellStyle", {}).get("borderBottom") or {}, "color"), rgb(self.b["table_header_rule"]))
-                                        for c in first["tableCells"])):
-            rule = {"width": {"magnitude": 1.5, "unit": "PT"}, "dashStyle": "SOLID", "color": {"color": {"rgbColor": rgb(self.b["table_header_rule"])}}}
-            self.requests.append({"updateTableCellStyle": {"tableRange": cell_range(0, 0, 1, t["columns"]), "tableCellStyle": {"borderBottom": rule},
+        # the header row has the same thin line below it as each other row: the fill makes it different, not a rule
+        if has_header and not sides and any(width(c, "borderBottom") != 0.75 or not same_color(color_of(c.get("tableCellStyle", {}).get("borderBottom") or {}, "color"),
+                                                                                             rgb(self.b["table_border_color"])) for c in first["tableCells"]):
+            self.requests.append({"updateTableCellStyle": {"tableRange": cell_range(0, 0, 1, t["columns"]), "tableCellStyle": {"borderBottom": line},
                                                            "fields": "borderBottom"}})
-            if not sides:
-                self.note("table header row: rule below", where)
+            self.note("table header row: line below", where)
 
         for r, row in enumerate(rows):
             for c, cell in enumerate(row["tableCells"]):

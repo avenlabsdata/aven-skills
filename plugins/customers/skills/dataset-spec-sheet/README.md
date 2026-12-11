@@ -22,7 +22,7 @@ Edit `brand.json`. The script reads it on each run.
 | `heading_font`, `heading_sizes_pt` | Heading font, and the sizes of the title, dataset and block headings. |
 | `text_color`, `muted_color` | Body text, and the gray of the header text and the "Prepared for" line. |
 | `heading_color`, `dataset_heading_color`, `subheading_color` | Colors of the title, the dataset headings and the block headings. |
-| `table_header_fill`, `table_header_text`, `table_header_size_pt`, `table_header_rule` | Header row: fill, text color, text size, and the rule below it. The builder writes the column names in capitals. |
+| `table_header_fill`, `table_header_text`, `table_header_size_pt` | Header row: fill, text color and text size. The builder writes the column names in capitals. |
 | `table_border_color` | The rule between rows. Tables have no side borders. |
 | `facts_label_fill`, `facts_label_text`, `facts_label_width_pct` | Label column of a facts table: fill, text color, and width as a share of the table. The labels have weight 500, which `fix_format.py` sets. |
 | `header_text`, `header_size_pt`, `header_margin_pt` | Text at the left of the page header (`{date}` becomes the date of the content file, in capitals), its size, and the distance of the header from the top of the page. The logo is at the right. Claude adds the header after Drive creates the doc (step 8 of `SKILL.md`). |
