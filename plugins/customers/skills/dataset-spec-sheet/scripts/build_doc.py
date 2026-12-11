@@ -275,10 +275,6 @@ def header_requests(brand, logo, date):
                                   "tableCellStyle": {"contentAlignment": "MIDDLE", "borderTop": none, "borderBottom": none, "borderLeft": none,
                                                      "borderRight": none, "paddingLeft": zero, "paddingRight": zero},
                                   "fields": "contentAlignment,borderTop,borderBottom,borderLeft,borderRight,paddingLeft,paddingRight"}},
-        # the text is at the top of its cell, in line with the top of the logo
-        {"updateTableCellStyle": {"tableRange": {"tableCellLocation": {"tableStartLocation": {"segmentId": seg, "index": 1}, "rowIndex": 0, "columnIndex": 0},
-                                                 "rowSpan": 1, "columnSpan": 1},
-                                  "tableCellStyle": {"contentAlignment": "TOP"}, "fields": "contentAlignment"}},
         # the empty paragraphs before and after the table
         {"updateTextStyle": {"range": {"segmentId": seg, "startIndex": 0, "endIndex": 1}, **tiny}},
         {"updateTextStyle": {"range": {"segmentId": seg, "startIndex": 8 + n + image, "endIndex": 9 + n + image}, **tiny}},
