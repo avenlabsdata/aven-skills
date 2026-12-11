@@ -40,6 +40,8 @@ doc lost its heading font for this reason.
 ## Change the logo
 
 1. Replace `assets/aven-logo.png`. Use a PNG. Google Docs does not take SVG.
+   `assets/aven-logo.svg` is the source file. Make the PNG from it at four
+   times the size, with no background.
 2. Set `logo_width_px` and `logo_height_px` to the ratio of the new image.
 3. Merge to `main`. Google fetches the logo from the `main` URL, so a
    logo on a branch does not show.

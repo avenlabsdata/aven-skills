@@ -3,7 +3,7 @@
   "default_title": "{company} Dataset Spec Sheet",
   "doc_title": "[{customer}] {title} - {date}",
   "logo_url": "https://raw.githubusercontent.com/avenlabsdata/aven-skills/main/plugins/customers/skills/dataset-spec-sheet/assets/aven-logo.png",
-  "logo_width_px": 140,
+  "logo_width_px": 139,
   "logo_height_px": 40,
   "font": "DM Sans",
   "heading_font": "DM Sans",
