@@ -41,3 +41,4 @@ To work on a skill locally, point Claude Code at your clone instead:
 | Skill | Group | What it does |
 |---|---|---|
 | [stage-delivery](plugins/delivery/skills/stage-delivery/) | delivery | Stage, check and record a customer delivery or sample set. Needs a private config folder. |
+| [dataset-spec-sheet](plugins/customers/skills/dataset-spec-sheet/) | customers | Create a branded Google Doc that describes datasets for a customer, and review one before it goes out. Needs the Google Drive, Google Docs and Notion connectors. |
