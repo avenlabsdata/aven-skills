@@ -5,6 +5,8 @@
 `entry.txt` is the result of the Notion `fetch` tool for one catalog entry, saved to a file. The script
 reads the properties and these sections of the entry: Description, Technical Specs, Available Metadata,
 Samples. It never reads the section "Internal notes".
+A section whose heading starts with "Breakdown" is a breakdown table: a table, and one sentence below it
+that says what the shares cover. Each one becomes a table block after Technical Specs.
 
 It writes `dataset.json`:
 
@@ -35,6 +37,8 @@ SECTIONS = ("description", "technical specs", "available metadata", "samples")
 INTERNAL = "internal notes"
 SPECS_TITLE, METADATA_TITLE = "Technical Specs", "Available Metadata"
 NO_SAMPLES = "Available upon request"
+BREAKDOWN = "breakdown"  # a section whose heading starts with this word is a breakdown table
+TITLES = {}  # the heading of each section as it is written, by its lower-case name
 
 
 def unescape(text):
@@ -52,10 +56,13 @@ def parse(raw):
     properties = json.loads(found.group(1)) if found else {}
     body = re.search(r"<content>(.*?)</content>", raw, re.DOTALL)
     sections, name = {}, None
+    TITLES.clear()
     for line in (body.group(1) if body else raw).splitlines():
         heading = re.match(r"\s*#{1,4}\s+(.*)", line)
         if heading:
-            name = unescape(re.sub(r"[*_]", "", heading.group(1))).lower()
+            title = unescape(re.sub(r"[*_]", "", heading.group(1)))
+            name = title.lower()
+            TITLES[name] = title
             sections[name] = []
         elif name:
             sections[name].append(line)
@@ -155,12 +162,26 @@ def convert(properties, sections, today, max_age, allow_draft):
         warnings += [f"Technical Specs: {p}" for p in problems]
         warnings += [f"Technical Specs: the row '{e}' is not in the standard rows" for e in extras]
 
+    breakdowns = []
+    for section in sections:
+        if not section.startswith(BREAKDOWN):
+            continue
+        title = TITLES.get(section, section.title())
+        b_columns, b_rows = table(sections[section])
+        if not b_rows:
+            warnings.append(f"the section '{title}' has no table. It is not in the dataset")
+            continue
+        note = " ".join(paragraphs(sections[section]))
+        if not note:
+            warnings.append(f"the section '{title}' has no sentence below the table that says what the shares cover (all data, or which part)")
+        breakdowns.append({"type": "table", "title": title, "columns": b_columns, "rows": b_rows, **({"note": note} if note else {})})
+
     block = {"type": "list", "title": METADATA_TITLE, "items": metadata}
     intro = paragraphs(sections.get("available metadata", []))
     if intro:
         block["intro"] = intro[0]
     dataset = {"name": name, "data_type": kind, "description": description[0] if len(description) == 1 else description,
-               "blocks": [specs, block]}
+               "blocks": [specs] + breakdowns + [block]}
     if content_kind:
         dataset["content_kind"] = content_kind
     volume = {"text": unescape(properties.get("Current volume") or ""), "as_of": (properties.get("date:Volume as of:start") or "")[:10]}

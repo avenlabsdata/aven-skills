@@ -9,8 +9,8 @@
 `compare` changes nothing. It finds the section of each entry in the doc by the dataset name and
 prints one numbered line for each difference, in three groups:
 
-- UPDATE: a plain difference in the description, a Technical Specs row, the metadata list or the
-  samples text.
+- UPDATE: a plain difference in the description, a Technical Specs row, a breakdown table, the
+  metadata list or the samples text.
 - DECIDE: a difference that can be a mistake or can be true for one customer only: a volume, a
   number, a text that became much shorter, a row or a list item that is not in the doc. Apply one
   of these only when the user names its number.
@@ -226,17 +226,20 @@ def compare_description(plan, entry, doc):
             plan.add(group, entry, "Description", old, new, reason, [{"op": "replace", "line": i, "text": new}])
 
 
-def compare_specs(plan, entry, block):
-    columns, have = entry_rows(entry, "technical specs")
+def compare_specs(plan, entry, block, section="technical specs", title="Technical Specs", header=None):
+    """Compare the rows of one table of the doc with the same table of the entry. Return the samples value of the doc."""
+    columns, have = entry_rows(entry, section)
     want = block["rows"]
-    if want and len(want[0]) > 2:  # a table with one column for each variant has a header row
+    if header is None:
+        header = bool(want) and len(want[0]) > 2  # a Technical Specs table with one column for each variant has a header row
+    if header:
         want = want[1:]
     is_samples = lambda cells: spec_rows.key(cells[0]) == spec_rows.SAMPLES
     samples = next((next((c for c in r[1:] if c), "") for r in want if is_samples(r)), None)
     want = [r for r in want if not is_samples(r)]
     have = [(i, cells) for i, cells in have if not is_samples(cells)]
     if want and columns and len(want[0]) != len(columns):
-        plan.add(SKIP, entry, "Technical Specs", f"{len(columns)} columns", f"{len(want[0])} columns",
+        plan.add(SKIP, entry, title, f"{len(columns)} columns", f"{len(want[0])} columns",
                  "the number of columns is different. Change the table in Notion by hand")
         return samples
     found = {spec_rows.key(cells[0]): (i, cells) for i, cells in have}
@@ -245,7 +248,7 @@ def compare_specs(plan, entry, block):
     for row in want:
         key = spec_rows.key(row[0])
         in_doc.add(key)
-        field = f"Technical Specs / {row[0]}"
+        field = f"{title} / {row[0]}"
         if key not in found:
             if last is None:
                 plan.add(SKIP, entry, field, "", " | ".join(row[1:]), "the catalog has no table. Add the row in Notion by hand")
@@ -264,9 +267,26 @@ def compare_specs(plan, entry, block):
         plan.add(group, entry, field, " | ".join(old), " | ".join(new), reason, [{"op": "replace", "line": i, "text": row_line([cells[0]] + new)}])
     for i, cells in have:
         if spec_rows.key(cells[0]) not in in_doc:
-            plan.add(DECIDE, entry, f"Technical Specs / {cells[0]}", " | ".join(cells[1:]), "(no row)", "the row is not in the doc",
+            plan.add(DECIDE, entry, f"{title} / {cells[0]}", " | ".join(cells[1:]), "(no row)", "the row is not in the doc",
                      [{"op": "delete", "line": i}])
     return samples
+
+
+def compare_breakdown(plan, entry, key, block):
+    """Compare one breakdown table of the doc, and the sentence below it, with the entry."""
+    title = block["title"]
+    if key not in entry["sections"]:
+        plan.add(SKIP, entry, title, "(no section)", f"{max(len(block['rows']) - 1, 0)} row(s)",
+                 "the catalog has no section with this heading. Add the section in Notion by hand")
+        return
+    compare_specs(plan, entry, block, key, title, header=True)
+    have, want = entry_paragraphs(entry, key), block["paragraphs"]
+    if have and want and squash(have[0][1]) != want[0]:
+        group, reason = group_of(have[0][1], want[0])
+        plan.add(group, entry, f"{title} / note", have[0][1], want[0], reason, [{"op": "replace", "line": have[0][0], "text": want[0]}])
+    elif bool(have) != bool(want):
+        plan.add(SKIP, entry, f"{title} / note", have[0][1] if have else "(none)", want[0] if want else "(none)",
+                 "one side has no sentence below the table. Change it in Notion by hand")
 
 
 def compare_metadata(plan, entry, block):
@@ -355,12 +375,15 @@ def compare(doc_raw, entry_raws, matches):
         else:
             notes.append(f"'{doc['name']}': the doc has no block Available Metadata")
         compare_samples(plan, entry, samples)
+        for b_key, b_block in doc["blocks"].items():
+            if b_key.startswith("breakdown"):
+                compare_breakdown(plan, entry, b_key, b_block)
         volume, other = volumes.get(key, ("", []))
         old = catalog_entry.unescape(entry["properties"].get("Current volume") or "")
         if volume and not is_open(volume) and squash(volume) != squash(old):
             plan.add(DECIDE, entry, "Current volume", old, squash(volume), "a volume can be for one customer only",
                      properties={"Current volume": squash(volume)})
-        no_field = [b["title"] for k, b in doc["blocks"].items() if k not in SYNCED] + other
+        no_field = [b["title"] for k, b in doc["blocks"].items() if k not in SYNCED and not k.startswith("breakdown")] + other
         if no_field:
             plan.add(SKIP, entry, "Not in the catalog", "", ", ".join(no_field), "the catalog has no field for these")
     rest = [doc["name"] for key, doc in by_name.items() if key not in used]

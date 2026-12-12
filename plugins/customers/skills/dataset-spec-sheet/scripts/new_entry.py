@@ -13,7 +13,8 @@ the config file as the parent. The entry has the status Draft. It has the five h
 `catalog_entry.py` reads: Description, Technical Specs, Available Metadata, Samples, Internal notes.
 
 The script copies the name, the data type, the content kind, the description, the Technical Specs
-rows and the metadata list. It does not copy a price, a delivery time, a customer name, a block
+rows, each breakdown table (a table block whose title starts with "Breakdown") and the metadata list.
+It does not copy a price, a delivery time, a customer name, a block
 with another title, or a sample link. It leaves the field Partners empty.
 Standard library only.
 """
@@ -70,6 +71,16 @@ def render(dataset, source, today):
     for row in rows:
         cells = [cell(c) for c in row] + [""] * (width - len(row))
         out.append("| " + " | ".join(cells[:width]) + " |")
+    for extra in dataset.get("blocks") or []:
+        title = (extra.get("title") or "").strip()
+        if not title.lower().startswith("breakdown") or extra.get("type") != "table" or not extra.get("rows"):
+            continue
+        cols = extra.get("columns") or []
+        out += ["", f"## {title}", "", "| " + " | ".join(cell(c) for c in cols) + " |", "| " + " | ".join(["---"] * len(cols)) + " |"]
+        out += ["| " + " | ".join(cell(c) for c in row) + " |" for row in extra["rows"]]
+        if extra.get("note"):
+            note = extra["note"] if isinstance(extra["note"], str) else " ".join(extra["note"])
+            out += ["", note.strip()]
     out += ["", f"## {METADATA_TITLE}", ""]
     if metadata.get("intro"):
         out += [str(metadata["intro"]).strip(), ""]

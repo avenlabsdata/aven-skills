@@ -493,6 +493,26 @@ code, log, entry = new_entry(dict(source, blocks=source["blocks"][:1]))
 expect("new entry: stops when the dataset has no Technical Specs block", code == 1 and entry is None and "Technical Specs" in log, log)
 code, log, entry = new_entry(source, "--volume", "~1,100 camera-hours")
 expect("new entry: stops when a volume has no date", code == 1 and "--volume-as-of" in log, log)
+# a breakdown table of the catalog goes into the dataset, into a new entry, and through the sync
+BREAKDOWN = ("## Breakdown by Setting\n\n| Setting | Share of hours |\n| --- | --- |\n| Industrial | 60% |\n| Residential | 40% |\n\n"
+             "The shares are by hours, for all the data.\n\n## Available Metadata")
+with_breakdown = entry_with("## Available Metadata", BREAKDOWN)
+code, log, got = catalog(with_breakdown)
+blocks = got["dataset"]["blocks"] if got else []
+expect("breakdown: a section 'Breakdown ...' of the entry becomes a table block after Technical Specs", code == 0 and len(blocks) == 3
+       and blocks[1] == {"type": "table", "title": "Breakdown by Setting", "columns": ["Setting", "Share of hours"],
+                         "rows": [["Industrial", "60%"], ["Residential", "40%"]], "note": "The shares are by hours, for all the data."}
+       and got["warnings"] == [], log + str(blocks[1:2]))
+full = dict(got["dataset"], blocks=blocks + [{"type": "text", "title": "Availability and Delivery Timing", "paragraphs": ["The delivery time is to be confirmed."]}])
+code, log, page = build({"customer": "Customer A", "date": "December 2026", "datasets": [full]})
+expect("breakdown: the builder shows the table and its note", code == 0 and "Breakdown by Setting</h3>" in page and "for all the data" in page, log)
+code, log, got2 = catalog(entry_with("## Available Metadata", BREAKDOWN.replace("The shares are by hours, for all the data.\n\n", "")))
+expect("breakdown: warns when a breakdown table does not say what the shares cover", code == 0
+       and any("what the shares cover" in w for w in got2["warnings"]), log)
+code, log, entry = new_entry(got["dataset"])
+page = {"text": "<properties>\n" + json.dumps(entry["properties"]) + "\n</properties>\n<content>\n" + entry["content"] + "\n</content>"}
+code, log, back = catalog(page, "--allow-draft")
+expect("breakdown: a new entry keeps the breakdown table and reads back the same", code == 0 and back["dataset"]["blocks"][1] == blocks[1], log)
 # open-world video can leave out the rows Languages and Dubbing. Scripted video cannot.
 no_speech = "| Languages | To be confirmed |\n| Dubbing | No |\n"
 code, log, got = catalog(entry_with(no_speech, ""))
@@ -756,6 +776,19 @@ code, log, plan = sync(SYNC_DOC.replace("1. Multicam studio video**", "1. Studio
                        "--match", "Studio video=Multicam studio video")
 expect("sync: --match pairs a section with an entry, and the new name needs a decision", code == 0 and line_of(plan, "Dataset name").get("group") == "DECIDE"
        and line_of(plan, "Dataset name")["properties"] == {"Dataset": "Studio video"}, log)
+
+# the sync compares a breakdown table
+DOC_BREAKDOWN = ("### **Breakdown by Setting**\n|  |  |\n| :- | :- |\n| **SETTING** | **SHARE OF HOURS** |\n| Industrial | 55% |\n| Residential | 40% |\n"
+                 "| Office | 5% |\n\nThe shares are by hours, for all the data.\n### **Available Metadata**")
+code, log, plan = sync(SYNC_DOC.replace("### **Available Metadata**", DOC_BREAKDOWN), entry=with_breakdown)
+fields = {line["field"]: line for line in plan["lines"]}
+expect("breakdown: the sync compares the rows of a breakdown table", code == 0
+       and fields.get("Breakdown by Setting / Industrial", {}).get("group") == "DECIDE" and fields.get("Breakdown by Setting / Office", {}).get("group") == "UPDATE"
+       and "Breakdown by Setting / Residential" not in fields and "Breakdown by Setting / SETTING" not in fields
+       and "Breakdown by Setting" not in fields.get("Not in the catalog", {}).get("new", ""), log)
+code, log, plan = sync(SYNC_DOC.replace("### **Available Metadata**", DOC_BREAKDOWN))
+expect("breakdown: the sync says when the entry has no section for a breakdown table of the doc", code == 0
+       and any(line["field"] == "Breakdown by Setting" and line["group"] == "SKIP" for line in plan["lines"]), log)
 
 print(f"\n{len(fails)} failure(s)")
 sys.exit(1 if fails else 0)

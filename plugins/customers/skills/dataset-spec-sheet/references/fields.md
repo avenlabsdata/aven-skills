@@ -24,7 +24,19 @@ Delivery Timing in every dataset.
    The rows are fixed for each data type. See "Technical Specs:
    standard rows".
 4. **Breakdown** (`table`, optional). Share of hours by genre, language,
-   task or environment. Title it "Breakdown of <dimension> across hours".
+   task, environment or region. One table for each dimension. Start the
+   title with "Breakdown", for example "Breakdown by Setting".
+   - Calculate the shares from all the data that the customer can
+     license. Do not calculate them from a sample set that a person
+     selected: its mix is the selection of that person, not the mix of
+     the data.
+   - If the shares cover only a part of the data, do not show the
+     table, or say which part in the note.
+   - Give a `note`: one sentence below the table that says what the
+     shares cover and their unit. The catalog script gives a warning
+     for a breakdown table with no note.
+   - The catalog keeps each breakdown table in a section with the same
+     heading, between Technical Specs and Available Metadata.
 5. **Available Metadata** (`list`). Every dataset has this block. The
    script stops when it is missing. List the fields delivered with each
    file. Put optional services under an "On request:" item. When the

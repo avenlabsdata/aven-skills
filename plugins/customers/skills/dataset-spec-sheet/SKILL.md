@@ -84,6 +84,10 @@ Do not use it for these:
    - The catalog has no prices and no delivery timing. Ask the user.
    - Never copy the section "Internal notes" of an entry. The script
      does not read it. That section can name partners.
+   - A section of the entry with a heading that starts with "Breakdown"
+     is a breakdown table. It is in `dataset.json` as a table block
+     with a `note`. Use it as it is. Do not make a breakdown table from
+     a sample set. See `references/fields.md`.
    - `content_kind` comes from the field Content kind of the entry:
      `open-world` or `scripted`. An open-world dataset can leave out
      the rows Languages and Dubbing. A scripted or cinematic dataset

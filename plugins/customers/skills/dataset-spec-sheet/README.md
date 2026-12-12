@@ -64,6 +64,10 @@ the repository is public and the facts change.
   names only to check that a doc does not have them.
 - The body of an entry has these headings: Description, Technical Specs,
   Available Metadata, Samples, Internal notes.
+- An entry can have breakdown tables, for example shares of hours by
+  setting or by region. Each one is a section with a heading that
+  starts with "Breakdown", a table, and one sentence below the table
+  that says what the shares cover. The skill copies them into the doc.
 - `scripts/catalog_entry.py` converts an entry. It uses Approved entries
   only, warns about an entry that was reviewed more than 90 days ago,
   and never reads "Internal notes".
