@@ -76,9 +76,9 @@ the repository is public and the facts change.
 - The catalog has no prices and no delivery timing.
 - A dataset that is not in the catalog starts from
   `scripts/new_dataset.py`: the standard blocks and rows, with each
-  value "To be confirmed". A person can work on it in a Google Doc.
-  "Move a dataset to the catalog" in `SKILL.md` adds it to the catalog
-  as a Draft entry when it is final.
+  value "To be confirmed". After the skill makes the doc, it adds the
+  dataset to the catalog as a Draft entry with `scripts/new_entry.py`,
+  and tells the user. A person sets the entry to Approved.
 
 ## Change the fields
 

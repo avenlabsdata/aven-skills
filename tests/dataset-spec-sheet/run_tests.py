@@ -457,6 +457,42 @@ code, log, got = catalog(entry_with("## Available Metadata", "## Metadata"))
 expect("catalog: stops when a section is missing", code == 1 and "no section 'Available Metadata'" in log, log)
 code, log, got = catalog(entry_with("| Camera movement | Static positions. Some cameras pan and zoom. |\n", ""))
 expect("catalog: warns when a standard row is missing", code == 0 and any("Camera movement" in w for w in got["warnings"]), log)
+# a dataset that is not in the catalog becomes a Draft entry, and the entry reads back as the same dataset
+NEW_ENTRY = [sys.executable, str(SKILL / "scripts/new_entry.py")]
+
+
+def new_entry(dataset, *more):
+    """Run new_entry.py on a dataset. Return (exit code, output, entry or None)."""
+    src, out = TMP / "for_entry.json", TMP / "entry.json"
+    src.write_text(json.dumps({"dataset": dataset}))
+    out.unlink(missing_ok=True)
+    r = subprocess.run(NEW_ENTRY + [str(src), "--out", str(out), "--today", "2026-12-11", *more], capture_output=True, text=True)
+    return r.returncode, r.stdout + r.stderr, json.loads(out.read_text()) if out.exists() else None
+
+
+code, log, got = catalog(ENTRY)
+source = dict(got["dataset"], blocks=[{"type": "table", "title": "Available Hours", "columns": ["Source", "Hours", "Price"], "rows": [["Partner 1", "190", "$95 / hour"]]}]
+              + got["dataset"]["blocks"] + [{"type": "text", "title": "Availability and Delivery Timing", "paragraphs": ["We deliver to Customer A in 2 weeks."]}])
+source["blocks"][1]["rows"][-1] = ["Samples", "[Viewer](https://samples.example.com/a/)"]
+code, log, entry = new_entry(source, "--source", "the sample set", "--volume", "~1,100 camera-hours", "--volume-as-of", "2026-12-01")
+text = entry["content"] if entry else ""
+expect("new entry: makes a Draft entry with the five headings", code == 0 and entry["properties"]["Status"] == "Draft"
+       and entry["properties"]["Dataset"] == "Multicam studio video" and entry["properties"]["Data type"] == "multicam-video"
+       and all(f"## {h}" in text for h in ("Description", "Technical Specs", "Available Metadata", "Samples", "Internal notes")), log)
+expect("new entry: has no price, no delivery time, no customer name and no sample link", "$95" not in text and "Customer A" not in text
+       and "2 weeks" not in text and "samples.example.com" not in text and "Available upon request" in text, text[-600:])
+expect("new entry: has no partner and no approval", "Partners" not in entry["properties"] and "The field Partners is empty" in text, str(entry["properties"]))
+expect("new entry: has the volume with its date", entry["properties"]["Current volume"] == "~1,100 camera-hours"
+       and entry["properties"]["date:Volume as of:start"] == "2026-12-01", str(entry["properties"]))
+page = {"text": "<properties>\n" + json.dumps(entry["properties"]) + "\n</properties>\n<content>\n" + text + "\n</content>"}
+code, log, back = catalog(page, "--allow-draft")
+expect("new entry: the entry reads back as the same dataset", code == 0 and back["dataset"]["description"] == got["dataset"]["description"]
+       and back["dataset"]["blocks"][0]["rows"][:-1] == got["dataset"]["blocks"][0]["rows"][:-1]
+       and back["dataset"]["blocks"][1]["items"] == got["dataset"]["blocks"][1]["items"], log)
+code, log, entry = new_entry(dict(source, blocks=source["blocks"][:1]))
+expect("new entry: stops when the dataset has no Technical Specs block", code == 1 and entry is None and "Technical Specs" in log, log)
+code, log, entry = new_entry(source, "--volume", "~1,100 camera-hours")
+expect("new entry: stops when a volume has no date", code == 1 and "--volume-as-of" in log, log)
 # open-world video can leave out the rows Languages and Dubbing. Scripted video cannot.
 no_speech = "| Languages | To be confirmed |\n| Dubbing | No |\n"
 code, log, got = catalog(entry_with(no_speech, ""))

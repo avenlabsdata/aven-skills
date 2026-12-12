@@ -11,10 +11,15 @@ description: Create an Aven Labs branded Google Doc that describes one or more d
   user's Drive. A review corrects the format of the doc that the user
   names. The skill changes no other file, bucket or database.
 - **Reads from:** the dataset catalog in Notion.
-- **Writes to Notion:** only in "Move a dataset to the catalog" and in
-  "Copy reviewed changes to the catalog", and only after the user
-  agrees. The first adds one Draft entry to the catalog. The second
-  changes only the lines that the user approved.
+- **Writes to Notion:** in three places.
+  - Step 13 adds one Draft entry to the catalog for each dataset of a
+    new doc that is not in the catalog. It tells the user.
+  - "Move a dataset to the catalog" adds one Draft entry, after the
+    user agrees.
+  - "Copy reviewed changes to the catalog" changes only the lines that
+    the user approved.
+
+  The skill never sets an entry to Approved and never deletes an entry.
 
 The skill holds the layout, the brand and the list of fields. It holds no
 dataset facts. The standard description and specs of a dataset come from
@@ -89,15 +94,18 @@ Do not use it for these:
      `--forbid` file of `build_doc.py` and `review_doc.py`, so that
      the scripts stop on a partner name.
    - A dataset with no entry in the catalog is a new dataset. Tell the
-     user that it is not in the catalog. Then make its starting section:
+     user that it is not in the catalog, and that the skill adds it to
+     the catalog as a Draft entry after it makes the doc (step 13).
+     Then make its starting section:
 
          python3 $SK/scripts/new_dataset.py --name "Dataset name" --data-type video --out dataset.json
 
      The section has each standard block and each standard row, and each
      value is "To be confirmed". Fill the values in step 3. Use `other`
      for a data type with no standard rows. Use `--variants` for one
-     column for each variant. The user can work on the section in the
-     Google Doc first, and move it to the catalog when it is final.
+     column for each variant. Use `--content-kind open-world` for sports
+     and unscripted real-world video. Keep the dataset file: step 13
+     reads it.
 3. **Collect the other facts.** Read [references/fields.md](references/fields.md).
    It lists the fields for each data type. For each field that the
    catalog does not give, find the value in the source. Obey these rules:
@@ -194,6 +202,33 @@ Do not use it for these:
     doc is ready for the customer only when no highlight remains.
    Do not share the doc with anyone. The user shares it.
 
+13. **Add each new dataset to the catalog.** Do this step for each
+    dataset that had no entry in step 2. Do it after the doc is made.
+    1. Query the catalog for the name again. If an entry with the name
+       exists now, do not make a second one. Tell the user.
+    2. Run, on the dataset as it is in the content file:
+
+           python3 $SK/scripts/new_entry.py dataset.json --out entry.json --source "where the facts come from"
+
+       Add `--volume` and `--volume-as-of` when the user confirmed a
+       volume. Do not put the customer name in `--source`.
+    3. Create the entry with the Notion `create-pages` tool. The parent
+       is `catalog_data_source` of the config file. Give the
+       `properties` and the `content` of `entry.json` as they are.
+    4. Read the new entry with `fetch`, save the result, and run:
+
+           python3 $SK/scripts/catalog_entry.py entry.txt --out check.json --allow-draft
+
+       Correct the entry until the script gives no ERROR.
+    5. Tell the user: the link of each new entry, that its status is
+       Draft, that the field Partners is empty, and that the skill uses
+       the entry for other docs only after the owner sets it to
+       Approved. Say that changes made in the doc go to the entry with
+       "Copy reviewed changes to the catalog".
+
+    The script does not copy a price, a delivery time, a customer name
+    or a sample link. Do not add them to the entry by hand.
+
 ## Review
 
 Use this section when the user asks to review, check or double-check a
@@ -264,8 +299,10 @@ exists must show them, for example after a catalog entry was edited.
 
 ## Move a dataset to the catalog
 
-Use this section when the user says that a dataset section in a Google
-Doc is final and asks to add it to the catalog.
+Use this section for a dataset section in a Google Doc that has no
+entry in the catalog, when the user asks to add it. Step 13 does this
+for a new doc. This section is for a doc that was made before, or for a
+section that a person wrote by hand.
 
 1. Read the doc with the Drive `read_file_content` tool. Find the
    section of the dataset.
@@ -370,6 +407,8 @@ Rules:
   in Notion to a dataset for the content file.
 - `scripts/new_dataset.py`: writes the starting section of a dataset
   that is not in the catalog.
+- `scripts/new_entry.py`: writes a new Draft entry of the catalog from
+  a dataset of the content file.
 - `scripts/add_dataset.py`: writes the Docs requests that add a dataset
   section at the end of a doc that exists.
 - `scripts/update_dataset.py`: writes the Docs requests that update a
