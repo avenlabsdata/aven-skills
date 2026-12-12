@@ -376,14 +376,14 @@ def compare(doc_raw, entry_raws, matches):
             notes.append(f"'{doc['name']}': the doc has no block Available Metadata")
         compare_samples(plan, entry, samples)
         for b_key, b_block in doc["blocks"].items():
-            if b_key.startswith("breakdown"):
+            if spec_rows.is_extra_table(b_key):
                 compare_breakdown(plan, entry, b_key, b_block)
         volume, other = volumes.get(key, ("", []))
         old = catalog_entry.unescape(entry["properties"].get("Current volume") or "")
         if volume and not is_open(volume) and squash(volume) != squash(old):
             plan.add(DECIDE, entry, "Current volume", old, squash(volume), "a volume can be for one customer only",
                      properties={"Current volume": squash(volume)})
-        no_field = [b["title"] for k, b in doc["blocks"].items() if k not in SYNCED and not k.startswith("breakdown")] + other
+        no_field = [b["title"] for k, b in doc["blocks"].items() if k not in SYNCED and not spec_rows.is_extra_table(k)] + other
         if no_field:
             plan.add(SKIP, entry, "Not in the catalog", "", ", ".join(no_field), "the catalog has no field for these")
     rest = [doc["name"] for key, doc in by_name.items() if key not in used]

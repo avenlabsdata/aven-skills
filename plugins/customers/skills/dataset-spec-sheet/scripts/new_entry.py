@@ -73,7 +73,7 @@ def render(dataset, source, today):
         out.append("| " + " | ".join(cells[:width]) + " |")
     for extra in dataset.get("blocks") or []:
         title = (extra.get("title") or "").strip()
-        if not title.lower().startswith("breakdown") or extra.get("type") != "table" or not extra.get("rows"):
+        if not spec_rows.is_extra_table(title) or extra.get("type") != "table" or not extra.get("rows"):
             continue
         cols = extra.get("columns") or []
         out += ["", f"## {title}", "", "| " + " | ".join(cell(c) for c in cols) + " |", "| " + " | ".join(["---"] * len(cols)) + " |"]

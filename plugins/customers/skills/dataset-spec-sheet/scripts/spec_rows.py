@@ -12,6 +12,12 @@ OTHER = "other"  # a data type with no standard rows
 SAMPLES = "samples"
 OPEN_WORLD, SCRIPTED = "open-world", "scripted"  # the content kinds of a dataset
 CONTENT_KINDS = (OPEN_WORLD, SCRIPTED)
+EXTRA_TABLES = ("breakdown", "technical specs by")  # a block or a catalog section whose title starts with one of these is an extra table
+
+
+def is_extra_table(title):
+    """True for a table that the catalog keeps as its own section: a breakdown table, or Technical Specs by source."""
+    return str(title).strip().lower().startswith(EXTRA_TABLES)
 
 
 def load(path=None):

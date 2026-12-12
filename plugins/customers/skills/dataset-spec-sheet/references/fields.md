@@ -37,6 +37,11 @@ Delivery Timing in every dataset.
      for a breakdown table with no note.
    - The catalog keeps each breakdown table in a section with the same
      heading, between Technical Specs and Available Metadata.
+   A dataset from many sources can also have a table "Technical Specs
+   by Source": one row for each source, with the camera, the
+   resolution, the format and the audio of that source. Name the
+   sources "Source 1", "Source 2". Do not write a partner name. The
+   catalog keeps this table in a section with the same heading.
 5. **Available Metadata** (`list`). Every dataset has this block. The
    script stops when it is missing. List the fields delivered with each
    file. Put optional services under an "On request:" item. When the

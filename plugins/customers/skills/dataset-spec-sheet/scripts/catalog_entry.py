@@ -6,7 +6,9 @@
 reads the properties and these sections of the entry: Description, Technical Specs, Available Metadata,
 Samples. It never reads the section "Internal notes".
 A section whose heading starts with "Breakdown" is a breakdown table: a table, and one sentence below it
-that says what the shares cover. Each one becomes a table block after Technical Specs.
+that says what the shares cover. A section whose heading starts with "Technical Specs by" (for example
+"Technical Specs by Source") is a table with one row for each source. Each one becomes a table block
+after Technical Specs.
 
 It writes `dataset.json`:
 
@@ -164,7 +166,7 @@ def convert(properties, sections, today, max_age, allow_draft):
 
     breakdowns = []
     for section in sections:
-        if not section.startswith(BREAKDOWN):
+        if not spec_rows.is_extra_table(section):
             continue
         title = TITLES.get(section, section.title())
         b_columns, b_rows = table(sections[section])
@@ -172,7 +174,7 @@ def convert(properties, sections, today, max_age, allow_draft):
             warnings.append(f"the section '{title}' has no table. It is not in the dataset")
             continue
         note = " ".join(paragraphs(sections[section]))
-        if not note:
+        if not note and section.startswith(BREAKDOWN):
             warnings.append(f"the section '{title}' has no sentence below the table that says what the shares cover (all data, or which part)")
         breakdowns.append({"type": "table", "title": title, "columns": b_columns, "rows": b_rows, **({"note": note} if note else {})})
 

@@ -509,6 +509,12 @@ expect("breakdown: the builder shows the table and its note", code == 0 and "Bre
 code, log, got2 = catalog(entry_with("## Available Metadata", BREAKDOWN.replace("The shares are by hours, for all the data.\n\n", "")))
 expect("breakdown: warns when a breakdown table does not say what the shares cover", code == 0
        and any("what the shares cover" in w for w in got2["warnings"]), log)
+BY_SOURCE = ("## Technical Specs by Source\n\n| Source | Camera | Resolution |\n| --- | --- | --- |\n| Source 1 | Head-mounted | 1920 x 1080 |\n\n## Available Metadata")
+code, log, got3 = catalog(entry_with("## Available Metadata", BY_SOURCE))
+expect("extra table: a section 'Technical Specs by Source' becomes a table block, with no warning", code == 0 and got3["warnings"] == []
+       and got3["dataset"]["blocks"][1] == {"type": "table", "title": "Technical Specs by Source", "columns": ["Source", "Camera", "Resolution"],
+                                             "rows": [["Source 1", "Head-mounted", "1920 x 1080"]]}
+       and got3["dataset"]["blocks"][0]["title"] == "Technical Specs", log)
 code, log, entry = new_entry(got["dataset"])
 page = {"text": "<properties>\n" + json.dumps(entry["properties"]) + "\n</properties>\n<content>\n" + entry["content"] + "\n</content>"}
 code, log, back = catalog(page, "--allow-draft")
